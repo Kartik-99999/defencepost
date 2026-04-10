@@ -1,0 +1,585 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width,initial-scale=1.0"/>
+  <title>DefencePost.in — Top Defence News & Updates from India & the World</title>
+  <meta name="description" content="DefencePost.in — Independent defence journalism covering military operations, strategic policy, technology, and geopolitics."/>
+  <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@700;900&family=Source+Sans+3:wght@400;500;600&family=Oswald:wght@500;600&display=swap" rel="stylesheet"/>
+  <style>
+    *{box-sizing:border-box;margin:0;padding:0}
+    :root{--navy:#0a1628;--gold:#c9a84c;--red:#c0392b;--text:#1a1a2e;--muted:#666;--light:#f5f5f0;--border:#ddd;--white:#fff}
+    body{font-family:'Source Sans 3',sans-serif;background:var(--white);color:var(--text)}
+    a{text-decoration:none;color:inherit}
+
+    .topbar{background:var(--navy);color:#aab;font-size:11px;padding:6px 40px;display:flex;justify-content:space-between;align-items:center;letter-spacing:.5px}
+    .ticker{color:var(--gold);font-weight:600;margin-right:10px}
+
+    .header{background:var(--white);border-bottom:3px solid var(--navy);padding:16px 40px;display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:12px}
+    .brand-name{font-family:'Playfair Display',serif;font-size:36px;font-weight:900;color:var(--navy);display:flex;align-items:center;gap:6px}
+    .brand-name .post{color:var(--red)}
+    .brand-dot{width:10px;height:10px;background:var(--red);border-radius:50%;display:inline-block}
+    .brand-tag{font-family:'Oswald',sans-serif;font-size:11px;letter-spacing:3px;color:var(--gold);text-transform:uppercase;margin-top:4px}
+    .header-right{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+    .header-search{background:var(--light);border:1px solid var(--border);padding:8px 14px;font-size:13px;outline:none;width:200px;font-family:'Source Sans 3',sans-serif}
+    .header-search:focus{border-color:var(--navy)}
+    .admin-link{background:var(--navy);color:var(--gold);font-family:'Oswald',sans-serif;font-size:11px;letter-spacing:1.5px;padding:10px 16px;text-transform:uppercase;transition:all .2s}
+    .admin-link:hover{background:var(--gold);color:var(--navy)}
+
+    nav.main-nav{background:var(--navy);padding:0 40px;display:flex;flex-wrap:wrap}
+    nav.main-nav a{font-family:'Oswald',sans-serif;font-size:13px;letter-spacing:1.5px;text-transform:uppercase;color:#ccd;padding:13px 18px;display:block;border-bottom:3px solid transparent;transition:all .15s}
+    nav.main-nav a:hover,nav.main-nav a.active{color:var(--gold);border-bottom-color:var(--gold)}
+
+    .breaking{background:var(--red);color:#fff;display:flex;align-items:center;padding:8px 40px;font-size:12px;gap:14px}
+    .breaking-label{font-family:'Oswald',sans-serif;font-size:11px;background:#fff;color:var(--red);padding:2px 10px;flex-shrink:0;font-weight:600}
+
+    .hero{position:relative;height:460px;background:var(--navy);overflow:hidden;cursor:pointer}
+    .hero-bg{position:absolute;inset:0;background:linear-gradient(135deg,#0a1628 0%,#1a3a6e 60%,#0a2040 100%)}
+    .hero-grid{position:absolute;inset:0;opacity:.04;background-image:repeating-linear-gradient(0deg,transparent,transparent 40px,rgba(255,255,255,.5) 40px,rgba(255,255,255,.5) 41px),repeating-linear-gradient(90deg,transparent,transparent 40px,rgba(255,255,255,.5) 40px,rgba(255,255,255,.5) 41px)}
+    .hero-emblem{position:absolute;top:50%;left:62%;transform:translate(-50%,-50%);opacity:.06}
+    .hero-watermark{position:absolute;top:20px;right:30px;font-family:'Playfair Display',serif;font-size:12px;font-weight:700;color:rgba(201,168,76,.35);letter-spacing:3px}
+    .hero-content{position:absolute;bottom:0;left:0;right:0;padding:40px;background:linear-gradient(to top,rgba(5,10,20,.97) 0%,rgba(5,10,20,.75) 55%,transparent 100%)}
+    .hero-img{position:absolute;inset:0;object-fit:cover;width:100%;height:100%;opacity:.3}
+    .hero-tag{font-family:'Oswald',sans-serif;font-size:11px;letter-spacing:2px;background:var(--red);color:#fff;padding:3px 12px;display:inline-block;margin-bottom:14px}
+    .hero-title{font-family:'Playfair Display',serif;font-size:36px;font-weight:900;color:#fff;line-height:1.2;margin-bottom:12px;max-width:750px}
+    .hero-excerpt{font-size:14px;color:#aab;line-height:1.7;max-width:620px;margin-bottom:16px}
+    .hero-meta{font-size:12px;color:var(--gold);font-family:'Oswald',sans-serif;letter-spacing:1px}
+
+    .stats-bar{background:var(--navy);border-top:1px solid rgba(255,255,255,.08);padding:22px 40px;display:flex}
+    .stat-item{flex:1;text-align:center;border-right:1px solid rgba(255,255,255,.1);padding:0 20px}
+    .stat-item:last-child{border-right:none}
+    .stat-num{font-family:'Playfair Display',serif;font-size:38px;font-weight:700;color:var(--gold);line-height:1}
+    .stat-lbl{font-family:'Oswald',sans-serif;font-size:11px;letter-spacing:2px;color:#778;text-transform:uppercase;margin-top:5px}
+
+    .main{display:flex;gap:30px;padding:32px 40px;max-width:1400px}
+    .articles{flex:1;min-width:0}
+    .sidebar{width:290px;flex-shrink:0}
+
+    .section-head{display:flex;align-items:center;gap:14px;margin-bottom:22px;padding-bottom:12px;border-bottom:3px solid var(--navy)}
+    .section-head h2{font-family:'Oswald',sans-serif;font-size:17px;letter-spacing:2px;text-transform:uppercase;color:var(--navy);white-space:nowrap}
+    .section-line{flex:1;height:1px;background:var(--border)}
+
+    .featured-row{display:grid;grid-template-columns:1fr 1fr;gap:20px;margin-bottom:32px}
+    .art-card{border:1px solid var(--border);overflow:hidden;transition:all .2s;cursor:pointer}
+    .art-card:hover{border-color:var(--navy);transform:translateY(-2px)}
+    .art-img{height:190px;background:var(--navy);display:flex;align-items:center;justify-content:center;overflow:hidden;position:relative}
+    .art-img img{width:100%;height:100%;object-fit:cover}
+    .art-img-placeholder{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font-size:48px;background:linear-gradient(135deg,#0d2240,#1a3a6e)}
+    .art-body{padding:16px}
+    .art-tag{font-family:'Oswald',sans-serif;font-size:10px;letter-spacing:1.5px;text-transform:uppercase;color:var(--red);margin-bottom:7px}
+    .art-title{font-family:'Playfair Display',serif;font-size:17px;font-weight:700;color:var(--text);line-height:1.3;margin-bottom:9px}
+    .art-excerpt{font-size:13px;color:var(--muted);line-height:1.6;margin-bottom:12px}
+    .art-meta{font-size:11px;color:var(--muted);display:flex;gap:12px;border-top:1px solid var(--border);padding-top:10px}
+    .art-meta strong{color:var(--navy)}
+
+    .art-list{display:flex;flex-direction:column}
+    .art-list-item{display:flex;gap:16px;padding:16px 0;border-bottom:1px solid var(--border);cursor:pointer}
+    .art-list-item:hover .art-list-title{color:var(--red)}
+    .art-list-thumb{width:88px;height:76px;flex-shrink:0;background:var(--navy);display:flex;align-items:center;justify-content:center;overflow:hidden;position:relative}
+    .art-list-thumb img{width:100%;height:100%;object-fit:cover}
+    .art-list-body{flex:1}
+    .art-list-tag{font-family:'Oswald',sans-serif;font-size:9px;letter-spacing:1.5px;text-transform:uppercase;color:var(--red);margin-bottom:5px}
+    .art-list-title{font-family:'Playfair Display',serif;font-size:15px;font-weight:700;color:var(--text);line-height:1.35;margin-bottom:5px;transition:color .15s}
+    .art-list-meta{font-size:11px;color:var(--muted)}
+
+    .sidebar-box{border:1px solid var(--border);margin-bottom:26px;overflow:hidden}
+    .sidebar-box-head{background:var(--navy);color:var(--gold);font-family:'Oswald',sans-serif;font-size:12px;letter-spacing:2px;text-transform:uppercase;padding:11px 16px}
+    .sidebar-box-body{padding:16px}
+    .newsletter-form{display:flex;flex-direction:column;gap:9px}
+    .newsletter-form p{font-size:13px;color:var(--muted);line-height:1.6;margin-bottom:4px}
+    .newsletter-form input{padding:9px 12px;border:1px solid var(--border);font-family:'Source Sans 3',sans-serif;font-size:13px;outline:none;width:100%}
+    .newsletter-form input:focus{border-color:var(--navy)}
+    .newsletter-form button{background:var(--navy);color:var(--gold);font-family:'Oswald',sans-serif;font-size:12px;letter-spacing:2px;padding:11px;border:none;cursor:pointer;text-transform:uppercase;transition:all .2s}
+    .newsletter-form button:hover{background:var(--gold);color:var(--navy)}
+    .nl-msg{font-size:12px;padding:8px;margin-top:6px;display:none}
+    .nl-success{background:#e8f8f0;color:#1a7a42}
+    .nl-error{background:#fdecea;color:var(--red)}
+
+    .trending-list{display:flex;flex-direction:column}
+    .trending-item{display:flex;gap:12px;align-items:flex-start;padding:11px 0;border-bottom:1px solid var(--border);cursor:pointer}
+    .trending-item:last-child{border-bottom:none}
+    .trending-num{font-family:'Playfair Display',serif;font-size:30px;font-weight:700;color:#e0e0e0;line-height:1;flex-shrink:0;width:32px}
+    .trending-title{font-size:13px;font-weight:600;color:var(--text);line-height:1.45;transition:color .15s}
+    .trending-item:hover .trending-title{color:var(--red)}
+
+    .cat-item{display:flex;justify-content:space-between;padding:9px 16px;border-bottom:1px solid var(--border);font-size:13px;cursor:pointer;transition:background .15s}
+    .cat-item:last-child{border-bottom:none}
+    .cat-item:hover{background:var(--light)}
+    .cat-count{color:var(--muted);font-size:12px}
+
+    /* ARTICLE PAGE */
+    #article-page{display:none;padding:40px;max-width:900px;margin:0 auto}
+    .article-back{font-family:'Oswald',sans-serif;font-size:12px;letter-spacing:1px;color:var(--muted);cursor:pointer;display:inline-flex;align-items:center;gap:6px;margin-bottom:24px;text-transform:uppercase;transition:color .15s}
+    .article-back:hover{color:var(--navy)}
+    .article-category{font-family:'Oswald',sans-serif;font-size:11px;letter-spacing:2px;text-transform:uppercase;color:var(--red);margin-bottom:10px}
+    .article-heading{font-family:'Playfair Display',serif;font-size:38px;font-weight:900;color:var(--navy);line-height:1.2;margin-bottom:16px}
+    .article-byline{font-family:'Oswald',sans-serif;font-size:12px;letter-spacing:1px;color:var(--muted);margin-bottom:24px;padding-bottom:20px;border-bottom:2px solid var(--border)}
+    .article-cover{width:100%;max-height:400px;object-fit:cover;margin-bottom:32px;display:none}
+    .article-body{font-size:17px;line-height:1.85;color:#2a2a3e}
+    .article-body h2{font-family:'Playfair Display',serif;font-size:26px;font-weight:700;color:var(--navy);margin:32px 0 14px}
+    .article-body h3{font-family:'Playfair Display',serif;font-size:21px;font-weight:700;color:var(--navy);margin:24px 0 12px}
+    .article-body p{margin-bottom:20px}
+    .article-body blockquote{border-left:4px solid var(--gold);padding:12px 20px;background:var(--light);margin:24px 0;font-style:italic;font-size:18px;color:var(--navy)}
+    .article-body ul,  .article-body ol{margin:16px 0 20px 28px}
+    .article-body li{margin-bottom:8px}
+    .article-body hr{border:none;border-top:1px solid var(--border);margin:32px 0}
+    .article-body a{color:var(--red);text-decoration:underline}
+    .article-tags{margin-top:32px;padding-top:20px;border-top:1px solid var(--border);display:flex;flex-wrap:wrap;gap:8px}
+    .tag-pill{font-family:'Oswald',sans-serif;font-size:10px;letter-spacing:1px;padding:4px 12px;border:1px solid var(--border);color:var(--muted);text-transform:uppercase}
+
+    /* COMMENTS SECTION */
+    .comments-section{margin-top:40px;padding-top:32px;border-top:3px solid var(--navy)}
+    .comments-section h3{font-family:'Oswald',sans-serif;font-size:16px;letter-spacing:2px;text-transform:uppercase;color:var(--navy);margin-bottom:20px}
+    .comment-item{padding:16px;background:var(--light);margin-bottom:12px;border-left:3px solid var(--gold)}
+    .comment-name{font-weight:600;font-size:14px;margin-bottom:4px}
+    .comment-date{font-size:11px;color:var(--muted);margin-bottom:8px}
+    .comment-text{font-size:14px;line-height:1.6;color:var(--text)}
+    .comment-form{margin-top:24px;background:var(--light);padding:20px}
+    .comment-form h4{font-family:'Oswald',sans-serif;font-size:13px;letter-spacing:1.5px;text-transform:uppercase;color:var(--navy);margin-bottom:16px}
+    .cf-row{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-bottom:12px}
+    .cf-input{width:100%;padding:9px 12px;border:1px solid var(--border);font-family:'Source Sans 3',sans-serif;font-size:13px;outline:none;background:var(--white)}
+    .cf-input:focus{border-color:var(--navy)}
+    .cf-textarea{width:100%;padding:12px;border:1px solid var(--border);font-family:'Source Sans 3',sans-serif;font-size:13px;outline:none;min-height:100px;resize:vertical;margin-bottom:12px;background:var(--white)}
+    .cf-textarea:focus{border-color:var(--navy)}
+    .cf-submit{background:var(--navy);color:var(--gold);font-family:'Oswald',sans-serif;font-size:12px;letter-spacing:1.5px;padding:11px 24px;border:none;cursor:pointer;text-transform:uppercase}
+    .cf-submit:hover{background:var(--gold);color:var(--navy)}
+
+    .footer{background:var(--navy);color:#778;padding:40px 40px 20px;margin-top:20px}
+    .footer-top{display:flex;gap:50px;margin-bottom:28px;padding-bottom:28px;border-bottom:1px solid rgba(255,255,255,.1);flex-wrap:wrap}
+    .footer-brand{font-family:'Playfair Display',serif;font-size:22px;color:var(--gold);font-weight:700;display:flex;align-items:center;gap:6px;margin-bottom:8px}
+    .footer-brand .post{color:var(--red)}
+    .footer-tag{font-size:10px;letter-spacing:2px;color:#445;text-transform:uppercase}
+    .footer-col-head{font-family:'Oswald',sans-serif;font-size:11px;letter-spacing:2px;color:var(--gold);text-transform:uppercase;margin-bottom:14px}
+    .footer-links{display:flex;flex-direction:column;gap:8px}
+    .footer-links a{font-size:12px;color:#778;cursor:pointer;transition:color .15s}
+    .footer-links a:hover{color:var(--gold)}
+    .footer-bottom{text-align:center;font-size:11px;color:#445;padding-top:10px}
+
+    .skeleton{background:linear-gradient(90deg,#f0f0f0 25%,#e0e0e0 50%,#f0f0f0 75%);background-size:200% 100%;animation:shimmer 1.5s infinite;border-radius:2px}
+    @keyframes shimmer{0%{background-position:200% 0}100%{background-position:-200% 0}}
+    .loading-card{height:300px;margin-bottom:20px}
+
+    @media(max-width:900px){
+      .topbar,.header,.main,.stats-bar,.footer,.breaking{padding-left:16px;padding-right:16px}
+      nav.main-nav{padding-left:16px;padding-right:16px}
+      .featured-row{grid-template-columns:1fr}
+      .main{flex-direction:column}
+      .sidebar{width:100%}
+      .hero-title{font-size:26px}
+      .article-heading{font-size:28px}
+      #article-page{padding:20px}
+      .cf-row{grid-template-columns:1fr}
+    }
+  </style>
+</head>
+<body>
+
+<!-- TOP BAR -->
+<div class="topbar">
+  <div><span class="ticker">LIVE:</span> Latest defence news from India &amp; the world</div>
+  <div id="top-date">defencepost.in</div>
+</div>
+
+<!-- HEADER -->
+<div class="header">
+  <div>
+    <div class="brand-name" onclick="showHome()" style="cursor:pointer">
+      Defence<span class="post">Post</span><span class="brand-dot"></span>
+    </div>
+    <div class="brand-tag">Top Defence News &amp; Updates from India &amp; the World</div>
+  </div>
+  <div class="header-right">
+    <input class="header-search" type="text" placeholder="Search articles..." id="search-input" oninput="handleSearch(this.value)" onkeydown="if(event.key==='Enter')doSearch()"/>
+    <a class="admin-link" href="/admin">Admin</a>
+  </div>
+</div>
+
+<!-- NAV -->
+<nav class="main-nav" id="main-nav">
+  <a href="#" class="active" onclick="filterByCategory('',this)">Home</a>
+  <a href="#" onclick="filterByCategory('Military',this)">Military</a>
+  <a href="#" onclick="filterByCategory('Cyber & Tech',this)">Cyber &amp; Tech</a>
+  <a href="#" onclick="filterByCategory('Geopolitics',this)">Geopolitics</a>
+  <a href="#" onclick="filterByCategory('Policy',this)">Policy</a>
+  <a href="#" onclick="filterByCategory('Naval',this)">Naval</a>
+  <a href="#" onclick="filterByCategory('Intelligence',this)">Intelligence</a>
+  <a href="#" onclick="filterByCategory('Press Release',this)">Press Releases</a>
+</nav>
+
+<!-- BREAKING -->
+<div class="breaking">
+  <span class="breaking-label">BREAKING</span>
+  <span id="breaking-text">Loading latest news...</span>
+</div>
+
+<!-- HOME PAGE -->
+<div id="home-page">
+  <!-- HERO -->
+  <div class="hero" id="hero" onclick="openHeroArticle()">
+    <div class="hero-bg"></div>
+    <div class="hero-grid"></div>
+    <div class="hero-emblem">
+      <svg width="500" height="380" viewBox="0 0 500 380" fill="none">
+        <polygon points="250,20 470,360 30,360" stroke="white" stroke-width="1.5" fill="none"/>
+        <circle cx="250" cy="200" r="100" stroke="white" stroke-width="1" fill="none"/>
+        <line x1="0" y1="200" x2="500" y2="200" stroke="white" stroke-width="0.5"/>
+        <line x1="250" y1="0" x2="250" y2="380" stroke="white" stroke-width="0.5"/>
+      </svg>
+    </div>
+    <div class="hero-watermark">DEFENCEPOST.IN</div>
+    <div class="hero-content" id="hero-content">
+      <div class="hero-tag">FEATURED ANALYSIS</div>
+      <div class="hero-title" id="hero-title">Welcome to DefencePost.in</div>
+      <div class="hero-excerpt" id="hero-excerpt">India's independent platform for defence journalism — military operations, strategic policy, technology and geopolitics.</div>
+      <div class="hero-meta" id="hero-meta">DEFENCEPOST DESK</div>
+    </div>
+  </div>
+
+  <!-- STATS -->
+  <div class="stats-bar">
+    <div class="stat-item"><div class="stat-num" id="s-articles">0</div><div class="stat-lbl">Articles</div></div>
+    <div class="stat-item"><div class="stat-num" id="s-press">0</div><div class="stat-lbl">Press Releases</div></div>
+    <div class="stat-item"><div class="stat-num" id="s-views">0</div><div class="stat-lbl">Total Reads</div></div>
+    <div class="stat-item"><div class="stat-num" id="s-subs">—</div><div class="stat-lbl">Subscribers</div></div>
+  </div>
+
+  <!-- MAIN CONTENT -->
+  <div class="main">
+    <div class="articles">
+      <div class="section-head"><h2 id="section-label">Latest Articles</h2><div class="section-line"></div></div>
+      <div class="featured-row" id="featured-row"></div>
+      <div class="section-head"><h2>More Reports</h2><div class="section-line"></div></div>
+      <div class="art-list" id="articles-list"></div>
+      <div style="text-align:center;margin-top:24px">
+        <button id="load-more-btn" onclick="loadMore()" style="display:none;background:var(--navy);color:var(--gold);font-family:Oswald,sans-serif;font-size:12px;letter-spacing:1.5px;padding:12px 28px;border:none;cursor:pointer;text-transform:uppercase">Load More</button>
+      </div>
+    </div>
+
+    <!-- SIDEBAR -->
+    <div class="sidebar">
+      <div class="sidebar-box">
+        <div class="sidebar-box-head">Newsletter</div>
+        <div class="sidebar-box-body">
+          <div class="newsletter-form">
+            <p>Get the latest defence news from DefencePost.in delivered to your inbox weekly.</p>
+            <input type="text" id="nl-name" placeholder="Your name"/>
+            <input type="email" id="nl-email" placeholder="Your email address"/>
+            <button onclick="subscribe()">Subscribe Now</button>
+            <div class="nl-msg nl-success" id="nl-success">✅ Subscribed! Welcome to DefencePost.</div>
+            <div class="nl-msg nl-error" id="nl-error"></div>
+          </div>
+        </div>
+      </div>
+      <div class="sidebar-box">
+        <div class="sidebar-box-head">Trending This Week</div>
+        <div class="sidebar-box-body" style="padding:10px 16px">
+          <div class="trending-list" id="trending-list"><div style="color:var(--muted);font-size:13px;padding:10px 0">Loading...</div></div>
+        </div>
+      </div>
+      <div class="sidebar-box">
+        <div class="sidebar-box-head">Categories</div>
+        <div id="categories-list">
+          <div class="cat-item" onclick="filterByCategory('Military')"><span>Military Operations</span><span class="cat-count" id="cat-Military">—</span></div>
+          <div class="cat-item" onclick="filterByCategory('Cyber & Tech')"><span>Cyber &amp; Technology</span><span class="cat-count" id="cat-Cyber">—</span></div>
+          <div class="cat-item" onclick="filterByCategory('Geopolitics')"><span>Geopolitics</span><span class="cat-count" id="cat-Geopolitics">—</span></div>
+          <div class="cat-item" onclick="filterByCategory('Policy')"><span>Policy &amp; Strategy</span><span class="cat-count" id="cat-Policy">—</span></div>
+          <div class="cat-item" onclick="filterByCategory('Naval')"><span>Naval Affairs</span><span class="cat-count" id="cat-Naval">—</span></div>
+          <div class="cat-item" onclick="filterByCategory('Press Release')"><span>Press Releases</span><span class="cat-count" id="cat-Press">—</span></div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ARTICLE PAGE -->
+<div id="article-page">
+  <div class="article-back" onclick="showHome()">← Back to DefencePost</div>
+  <div class="article-category" id="ap-category"></div>
+  <h1 class="article-heading" id="ap-title"></h1>
+  <div class="article-byline" id="ap-byline"></div>
+  <img class="article-cover" id="ap-cover" alt="Article cover"/>
+  <div class="article-body" id="ap-body"></div>
+  <div class="article-tags" id="ap-tags"></div>
+  <div class="comments-section">
+    <h3>Comments</h3>
+    <div id="comments-list"></div>
+    <div class="comment-form">
+      <h4>Leave a Comment</h4>
+      <div class="cf-row">
+        <input class="cf-input" id="cf-name" type="text" placeholder="Your name"/>
+        <input class="cf-input" id="cf-email" type="email" placeholder="Your email"/>
+      </div>
+      <textarea class="cf-textarea" id="cf-content" placeholder="Share your thoughts..."></textarea>
+      <button class="cf-submit" onclick="submitComment()">Submit Comment</button>
+      <div style="font-size:11px;color:var(--muted);margin-top:8px">Comments are reviewed before publishing.</div>
+    </div>
+  </div>
+</div>
+
+<!-- FOOTER -->
+<div class="footer">
+  <div class="footer-top">
+    <div style="flex:2">
+      <div class="footer-brand">Defence<span class="post">Post</span><span style="width:8px;height:8px;background:var(--red);border-radius:50%;display:inline-block;margin-left:4px"></span></div>
+      <div class="footer-tag">Top Defence News &amp; Updates from India &amp; the World</div>
+      <p style="font-size:12px;margin-top:12px;line-height:1.8;max-width:340px;color:#778">Independent defence journalism covering military operations, strategic policy, technology, and geopolitics.</p>
+      <p style="font-size:11px;margin-top:8px;color:#445">defencepost.in</p>
+    </div>
+    <div>
+      <div class="footer-col-head">Navigate</div>
+      <div class="footer-links">
+        <a onclick="showHome()">Home</a>
+        <a onclick="filterByCategory('Military')">Military</a>
+        <a onclick="filterByCategory('Geopolitics')">Geopolitics</a>
+        <a onclick="filterByCategory('Policy')">Policy</a>
+        <a href="/admin">Admin</a>
+      </div>
+    </div>
+    <div>
+      <div class="footer-col-head">Categories</div>
+      <div class="footer-links">
+        <a onclick="filterByCategory('Cyber & Tech')">Cyber &amp; Tech</a>
+        <a onclick="filterByCategory('Naval')">Naval</a>
+        <a onclick="filterByCategory('Intelligence')">Intelligence</a>
+        <a onclick="filterByCategory('Press Release')">Press Releases</a>
+      </div>
+    </div>
+  </div>
+  <div class="footer-bottom">© 2026 DefencePost.in — All rights reserved. Independent Defence Journalism from India</div>
+</div>
+
+<script>
+const API = '/api';
+let currentPage = 1;
+let currentCategory = '';
+let currentSearch = '';
+let heroArticleSlug = '';
+let currentArticleId = '';
+let allArticles = [];
+
+// ── DATE ──────────────────────────────────────────────
+const days = ['Sun','Mon','Tue','Wed','Thu','Fri','Sat'];
+const months = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
+const now = new Date();
+document.getElementById('top-date').textContent = `${days[now.getDay()]}, ${now.getDate()} ${months[now.getMonth()]} ${now.getFullYear()} | defencepost.in`;
+
+// ── FETCH ARTICLES ────────────────────────────────────
+async function fetchArticles(page = 1, reset = true) {
+  const cat = currentCategory ? `&category=${encodeURIComponent(currentCategory)}` : '';
+  const search = currentSearch ? `&search=${encodeURIComponent(currentSearch)}` : '';
+  try {
+    const r = await fetch(`${API}/articles?page=${page}&limit=10${cat}${search}`);
+    const d = await r.json();
+    if (reset) allArticles = d.articles || [];
+    else allArticles = [...allArticles, ...(d.articles || [])];
+    renderArticles(reset);
+    document.getElementById('load-more-btn').style.display = (page < d.pages) ? 'block' : 'none';
+    if (page === 1 && allArticles.length > 0) setHero(allArticles[0]);
+    updateBreaking(allArticles);
+  } catch(e) {
+    document.getElementById('featured-row').innerHTML = '<div style="color:var(--muted);padding:20px">Could not load articles. Make sure the backend is running.</div>';
+  }
+}
+
+function renderArticles(reset) {
+  const featured = allArticles.slice(0, 2);
+  const rest = allArticles.slice(2);
+  // Featured cards
+  document.getElementById('featured-row').innerHTML = featured.length
+    ? featured.map(a => `
+      <div class="art-card" onclick="openArticle('${a.slug}')">
+        <div class="art-img">
+          ${a.coverImage ? `<img src="${a.coverImage}" alt="${a.title}" loading="lazy"/>` : `<div class="art-img-placeholder">🛡️</div>`}
+        </div>
+        <div class="art-body">
+          <div class="art-tag">${a.category}</div>
+          <div class="art-title">${a.title}</div>
+          <div class="art-excerpt">${a.excerpt}</div>
+          <div class="art-meta"><span><strong>${a.author}</strong></span><span>${formatDate(a.createdAt)}</span><span>${a.readTime} min read</span></div>
+        </div>
+      </div>`).join('')
+    : '<div style="color:var(--muted);padding:20px;grid-column:1/-1">No articles found.</div>';
+  // List articles
+  document.getElementById('articles-list').innerHTML = rest.map(a => `
+    <div class="art-list-item" onclick="openArticle('${a.slug}')">
+      <div class="art-list-thumb">
+        ${a.coverImage ? `<img src="${a.coverImage}" alt="${a.title}" loading="lazy"/>` : '<span style="font-size:24px;color:var(--gold)">📰</span>'}
+      </div>
+      <div class="art-list-body">
+        <div class="art-list-tag">${a.category}</div>
+        <div class="art-list-title">${a.title}</div>
+        <div class="art-list-meta">${a.author} | ${formatDate(a.createdAt)} | ${a.readTime} min read</div>
+      </div>
+    </div>`).join('');
+  // Trending sidebar
+  document.getElementById('trending-list').innerHTML = allArticles.slice(0, 5).map((a, i) => `
+    <div class="trending-item" onclick="openArticle('${a.slug}')">
+      <div class="trending-num">0${i + 1}</div>
+      <div class="trending-title">${a.title}</div>
+    </div>`).join('') || '<div style="color:var(--muted);font-size:13px;padding:10px 0">No articles yet.</div>';
+}
+
+function setHero(article) {
+  heroArticleSlug = article.slug;
+  document.getElementById('hero-title').textContent = article.title;
+  document.getElementById('hero-excerpt').textContent = article.excerpt;
+  document.getElementById('hero-meta').textContent = `BY ${article.author.toUpperCase()} | ${formatDate(article.createdAt)} | ${article.readTime} MIN READ`;
+  document.querySelector('.hero-tag').textContent = article.category.toUpperCase();
+}
+
+function updateBreaking(articles) {
+  if (articles.length > 0) {
+    document.getElementById('breaking-text').textContent = articles.slice(0, 3).map(a => a.title).join(' | ');
+  }
+}
+
+// ── STATS ─────────────────────────────────────────────
+async function loadStats() {
+  try {
+    const r = await fetch(`${API}/articles/stats`);
+    const d = await r.json();
+    animateCount('s-articles', d.articles || 0);
+    animateCount('s-press', d.pressReleases || 0);
+    animateCount('s-views', d.views || 0);
+  } catch(e) {}
+}
+
+function animateCount(id, target) {
+  let count = 0;
+  const step = Math.max(1, Math.ceil(target / 60));
+  const iv = setInterval(() => {
+    count = Math.min(count + step, target);
+    document.getElementById(id).textContent = count.toLocaleString();
+    if (count >= target) clearInterval(iv);
+  }, 30);
+}
+
+function openHeroArticle() { if (heroArticleSlug) openArticle(heroArticleSlug); }
+
+// ── ARTICLE PAGE ──────────────────────────────────────
+async function openArticle(slug) {
+  try {
+    const r = await fetch(`${API}/articles/${slug}`);
+    const d = await r.json();
+    const a = d.article;
+    currentArticleId = a._id;
+    document.getElementById('ap-category').textContent = a.category;
+    document.getElementById('ap-title').textContent = a.title;
+    document.getElementById('ap-byline').textContent = `By ${a.author} | ${formatDate(a.createdAt)} | ${a.readTime} min read | ${a.views} views`;
+    document.getElementById('ap-body').innerHTML = a.content;
+    const cover = document.getElementById('ap-cover');
+    if (a.coverImage) { cover.src = a.coverImage; cover.style.display = 'block'; }
+    else cover.style.display = 'none';
+    document.getElementById('ap-tags').innerHTML = (a.tags || []).map(t => `<span class="tag-pill">${t}</span>`).join('');
+    document.getElementById('home-page').style.display = 'none';
+    document.getElementById('article-page').style.display = 'block';
+    document.title = `${a.title} — DefencePost.in`;
+    window.scrollTo(0, 0);
+    loadComments(a._id);
+  } catch(e) { alert('Could not load article.'); }
+}
+
+function showHome() {
+  document.getElementById('home-page').style.display = 'block';
+  document.getElementById('article-page').style.display = 'none';
+  document.title = 'DefencePost.in — Top Defence News & Updates from India & the World';
+}
+
+// ── COMMENTS ──────────────────────────────────────────
+async function loadComments(articleId) {
+  try {
+    const r = await fetch(`${API}/newsletter/comments/${articleId}`);
+    const d = await r.json();
+    const list = document.getElementById('comments-list');
+    list.innerHTML = (d.comments || []).length
+      ? d.comments.map(c => `
+          <div class="comment-item">
+            <div class="comment-name">${c.name}</div>
+            <div class="comment-date">${formatDate(c.createdAt)}</div>
+            <div class="comment-text">${c.content}</div>
+          </div>`).join('')
+      : '<p style="color:var(--muted);font-size:14px;margin-bottom:16px">No comments yet. Be the first to comment.</p>';
+  } catch(e) {}
+}
+
+async function submitComment() {
+  const name = document.getElementById('cf-name').value.trim();
+  const email = document.getElementById('cf-email').value.trim();
+  const content = document.getElementById('cf-content').value.trim();
+  if (!name || !email || !content) { alert('Please fill all fields.'); return; }
+  try {
+    const r = await fetch(`${API}/newsletter/comment`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ articleId: currentArticleId, name, email, content })
+    });
+    const d = await r.json();
+    if (r.ok) {
+      alert('✅ Comment submitted! It will appear after review.');
+      document.getElementById('cf-name').value = '';
+      document.getElementById('cf-email').value = '';
+      document.getElementById('cf-content').value = '';
+    } else alert(d.error);
+  } catch(e) { alert('Error submitting comment.'); }
+}
+
+// ── NEWSLETTER ────────────────────────────────────────
+async function subscribe() {
+  const name = document.getElementById('nl-name').value.trim();
+  const email = document.getElementById('nl-email').value.trim();
+  const suc = document.getElementById('nl-success');
+  const err = document.getElementById('nl-error');
+  suc.style.display = 'none'; err.style.display = 'none';
+  if (!name || !email) { err.textContent = 'Please enter name and email.'; err.style.display = 'block'; return; }
+  try {
+    const r = await fetch(`${API}/newsletter/subscribe`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ name, email })
+    });
+    const d = await r.json();
+    if (r.ok) {
+      suc.style.display = 'block';
+      document.getElementById('nl-name').value = '';
+      document.getElementById('nl-email').value = '';
+    } else { err.textContent = d.error; err.style.display = 'block'; }
+  } catch(e) { err.textContent = 'Error. Try again.'; err.style.display = 'block'; }
+}
+
+// ── SEARCH & FILTER ───────────────────────────────────
+let searchTimer;
+function handleSearch(val) {
+  clearTimeout(searchTimer);
+  searchTimer = setTimeout(() => { currentSearch = val; currentPage = 1; fetchArticles(1); }, 400);
+}
+function doSearch() { currentSearch = document.getElementById('search-input').value; currentPage = 1; fetchArticles(1); }
+
+function filterByCategory(cat, linkEl) {
+  currentCategory = cat;
+  currentSearch = '';
+  currentPage = 1;
+  document.getElementById('search-input').value = '';
+  document.querySelectorAll('.main-nav a').forEach(a => a.classList.remove('active'));
+  if (linkEl) linkEl.classList.add('active');
+  document.getElementById('section-label').textContent = cat ? cat + ' Articles' : 'Latest Articles';
+  fetchArticles(1);
+  showHome();
+}
+
+function loadMore() {
+  currentPage++;
+  fetchArticles(currentPage, false);
+}
+
+// ── HELPERS ───────────────────────────────────────────
+function formatDate(str) {
+  const d = new Date(str);
+  return `${d.getDate()} ${months[d.getMonth()]} ${d.getFullYear()}`;
+}
+
+// ── INIT ──────────────────────────────────────────────
+fetchArticles(1);
+loadStats();
+</script>
+</body>
+</html>
