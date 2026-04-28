@@ -29,7 +29,7 @@ app.use('/api/articles', require('./routes/articles'));
 app.use('/api/newsletter', require('./routes/newsletter'));
 
 // ── HEALTH CHECK ───────────────────────────────────────
-app.get('/api/health', (req, res) => res.json({ status: 'ok', site: 'DefencePost.in' }));
+app.get('/api/health', (req, res) => res.json({ status: 'ok', site: 'DefencePost.live' }));
 
 // ── SERVE FRONTEND ─────────────────────────────────────
 app.get('/admin/*', (req, res) => {
