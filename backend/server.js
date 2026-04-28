@@ -7,15 +7,38 @@ const rateLimit = require('express-rate-limit');
 
 const app = express();
 
+// 1. Tell Express to trust the proxy (Render) so rate limiting works correctly
+app.set('trust proxy', 1);
+
 // ── RATE LIMITING ──────────────────────────────────────
 app.use('/api/auth/login', rateLimit({ windowMs: 15 * 60 * 1000, max: 10, message: { error: 'Too many login attempts' } }));
 app.use('/api/', rateLimit({ windowMs: 15 * 60 * 1000, max: 300 }));
 
 // ── MIDDLEWARE ─────────────────────────────────────────
+
+// 2. Explicitly allow your live domains and localhost
+const allowedOrigins = [
+  'http://localhost:5000',
+  'http://localhost:3000',
+  'https://defencepost.live',
+  'https://www.defencepost.live',
+  process.env.FRONTEND_URL 
+];
+
 app.use(cors({
-  origin: process.env.FRONTEND_URL || '*',
+  origin: function (origin, callback) {
+    // Allow requests with no origin (like mobile apps or curl requests)
+    if (!origin) return callback(null, true);
+    
+    if (allowedOrigins.indexOf(origin) !== -1) {
+      callback(null, true);
+    } else {
+      callback(new Error('CORS policy violation'));
+    }
+  },
   credentials: true
 }));
+
 app.use(express.json({ limit: '10mb' }));
 app.use(express.urlencoded({ extended: true }));
 
