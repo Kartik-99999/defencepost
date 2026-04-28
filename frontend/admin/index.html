@@ -120,7 +120,6 @@
 </head>
 <body>
 
-<!-- ── LOGIN SCREEN ── -->
 <div id="login-screen">
   <div class="login-box">
     <div class="login-logo">Defence<span>Post</span></div>
@@ -128,7 +127,7 @@
     <div class="login-error" id="login-error"></div>
     <div class="form-group">
       <label>Email</label>
-      <input type="email" id="login-email" placeholder="admin@defencepost.in"/>
+      <input type="email" id="login-email" placeholder="admin@defencepost.live"/>
     </div>
     <div class="form-group">
       <label>Password</label>
@@ -138,11 +137,9 @@
   </div>
 </div>
 
-<!-- ── ADMIN APP ── -->
 <div id="admin-app">
   <div class="admin-layout">
 
-    <!-- SIDEBAR -->
     <div class="sidebar">
       <div class="sidebar-logo">
         <div class="sidebar-logo-text">Defence<span>Post</span></div>
@@ -176,7 +173,6 @@
       </div>
     </div>
 
-    <!-- MAIN -->
     <div class="admin-main">
       <div class="topbar">
         <div class="page-title" id="page-title">Dashboard</div>
@@ -185,7 +181,6 @@
         </div>
       </div>
 
-      <!-- DASHBOARD -->
       <div class="panel active" id="panel-dashboard">
         <div class="stats-grid">
           <div class="stat-card">
@@ -217,7 +212,6 @@
         </div>
       </div>
 
-      <!-- ALL ARTICLES -->
       <div class="panel" id="panel-articles">
         <div class="filters">
           <button class="filter-btn active" onclick="filterArticles('all',this)">All</button>
@@ -237,7 +231,6 @@
         </div>
       </div>
 
-      <!-- NEW / EDIT ARTICLE -->
       <div class="panel" id="panel-new-article">
         <div class="msg msg-success" id="editor-success"></div>
         <div class="msg msg-error" id="editor-error"></div>
@@ -326,7 +319,6 @@ Example HTML:
         </div>
       </div>
 
-      <!-- COMMENTS -->
       <div class="panel" id="panel-comments">
         <div class="table-card">
           <div class="table-head"><h3>Pending Comments</h3></div>
@@ -337,7 +329,6 @@ Example HTML:
         </div>
       </div>
 
-      <!-- SUBSCRIBERS -->
       <div class="panel" id="panel-subscribers">
         <div class="table-card">
           <div class="table-head">
@@ -356,7 +347,7 @@ Example HTML:
 </div>
 
 <script>
-const API = '/api';
+const API = 'https://defencepost-backend-4att.onrender.com/api';
 let TOKEN = localStorage.getItem('dp_token') || '';
 let currentFilter = 'all';
 
