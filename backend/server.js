@@ -22,6 +22,7 @@ const allowedOrigins = [
   'http://localhost:3000',
   'https://defencepost.live',
   'https://www.defencepost.live',
+  'https://project-fb4uk.vercel.app', // <-- Your new Vercel URL
   process.env.FRONTEND_URL 
 ];
 
