@@ -4,6 +4,8 @@ Publishes AI-written articles to DefencePost.in
 via the backend REST API
 """
 
+from __future__ import annotations
+
 import requests
 import logging
 import time
