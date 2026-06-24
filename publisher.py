@@ -93,6 +93,15 @@ def publish_article(
         'status':     article.get('status', 'published'),
         'featured':   article.get('featured', False),
         'readTime':   article.get('readTime', 5),
+        # ── Advanced SEO fields ──────────────────────────────
+        'metaTitle':       article.get('metaTitle', ''),
+        'metaDescription': article.get('metaDescription', ''),
+        'focusKeyword':    article.get('focusKeyword', ''),
+        'keywords':        article.get('keywords', []),
+        'coverImageAlt':   article.get('coverImageAlt', ''),
+        'keyTakeaways':    article.get('keyTakeaways', []),
+        'faqs':            article.get('faqs', []),
+        'seoScore':        article.get('seoScore', 0),
     }
 
     # Validate required fields
@@ -122,6 +131,7 @@ def publish_article(
         log.info(f"Category: {payload['category']}")
         log.info(f"Status: {payload['status']}")
         log.info(f"Tags: {payload['tags'][:5]}")
+        log.info(f"SEO score: {payload['seoScore']}/100 | focus keyword: '{payload['focusKeyword']}'")
 
         response = requests.post(
             url,

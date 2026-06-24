@@ -17,6 +17,7 @@ from news_fetcher import fetch_all_news
 from india_filter import prioritise_for_india
 from article_writer import write_article
 from image_fetcher import fetch_cover_image
+from seo_optimizer import optimize as seo_optimize, report_summary
 from publisher import publish_article, check_backend_health
 
 # ── LOGGING ────────────────────────────────────────────────────
@@ -31,6 +32,7 @@ log = logging.getLogger(__name__)
 GEMINI_API_KEY   = os.environ.get('GEMINI_API_KEY', '')
 NEWSAPI_KEY      = os.environ.get('NEWSAPI_KEY', '')       # Optional
 BACKEND_URL      = os.environ.get('BACKEND_URL', 'https://defencepost-backend-e9fn.onrender.com/api')
+SITE_URL         = os.environ.get('SITE_URL', 'https://www.defencepost.live')
 ADMIN_EMAIL      = os.environ.get('ADMIN_EMAIL', 'admin@defencepost.in')
 ADMIN_PASSWORD   = os.environ.get('ADMIN_PASSWORD', '')
 ARTICLES_PER_DAY = int(os.environ.get('ARTICLES_PER_DAY', '1'))
@@ -118,6 +120,17 @@ def main():
             log.info(f"✅ Cover image found")
         else:
             log.warning("⚠️  No cover image found — publishing without image")
+
+        # STEP 5.5: Advanced SEO optimisation (meta fields + scoring + structured data)
+        log.info(f"\n[STEP 5.5] Running advanced SEO optimisation...")
+        article = seo_optimize(article, topic, site_url=SITE_URL)
+        log.info(f"✅ {report_summary(article['_seoReport'])}")
+        log.info(f"   Focus keyword: '{article.get('focusKeyword', '')}'")
+        log.info(f"   FAQs: {len(article.get('faqs', []))} | "
+                 f"Key takeaways: {len(article.get('keyTakeaways', []))}")
+        if article.get('seoScore', 0) < 60:
+            fixes = article['_seoReport']['recommendations'][:3]
+            log.warning("⚠️  SEO score below 60 — top fixes: " + "; ".join(fixes))
 
         # STEP 6: Publish to DefencePost.in
         log.info(f"\n[STEP 6] Publishing to DefencePost.in...")
