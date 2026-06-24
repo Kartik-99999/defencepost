@@ -10,6 +10,8 @@ import re
 from collections import Counter
 import google.generativeai as genai
 
+from gemini_utils import generate_with_retry
+
 log = logging.getLogger(__name__)
 
 CATEGORIES = [
@@ -80,11 +82,14 @@ def prioritise_for_india(articles: list, gemini_api_key: str, n: int = 1) -> lis
 
     try:
         log.info("Requesting prioritisation for the most common topics...")
-        response = model.generate_content(
+        # generate_with_retry handles free-tier 429s; the larger token budget
+        # prevents the JSON from being truncated by the model's thinking tokens.
+        response = generate_with_retry(
+            model,
             prompt,
             generation_config={
                 'temperature': 0.2,
-                'max_output_tokens': 1000,
+                'max_output_tokens': 4096,
                 'response_mime_type': 'application/json',
             }
         )

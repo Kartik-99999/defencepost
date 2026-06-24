@@ -9,6 +9,8 @@ import logging
 import re
 import google.generativeai as genai
 
+from gemini_utils import generate_with_retry
+
 log = logging.getLogger(__name__)
 
 # Updated with HTML safety rules + advanced on-page SEO rules
@@ -116,7 +118,9 @@ def write_article(topic: dict, gemini_api_key: str) -> dict | None:
 
         # THE FIX: Added 'response_mime_type' for strict JSON Mode.
         # 8192 tokens gives headroom for the longer body + FAQs + takeaways.
-        response = model.generate_content(
+        # generate_with_retry handles free-tier 429 rate limits with backoff.
+        response = generate_with_retry(
+            model,
             prompt,
             generation_config={
                 'temperature': 0.7,
