@@ -139,6 +139,10 @@ def analyze(article: dict) -> dict:
     readability = flesch_reading_ease(plain)
     faqs = article.get("faqs") or []
     takeaways = article.get("keyTakeaways") or []
+    # Distilled from python-seo-analyzer: heading hierarchy + image alt coverage
+    inline_imgs = re.findall(r"<img\b[^>]*>", content, re.I)
+    imgs_missing_alt = [t for t in inline_imgs if not re.search(r"\balt\s*=", t, re.I)]
+    has_body_h1 = bool(re.search(r"<h1\b", content, re.I))
 
     checks = []
 
@@ -185,6 +189,12 @@ def analyze(article: dict) -> dict:
     add("image_alt", "Cover image has alt text",
         bool((article.get("coverImageAlt") or "").strip()), 4,
         "Provide descriptive alt text for the cover image.")
+    add("inline_img_alt", "Inline images have alt text",
+        not imgs_missing_alt, 3,
+        f"{len(imgs_missing_alt)} inline <img> tag(s) missing alt text.")
+    add("single_h1", "No stray <h1> in body (headline is the H1)",
+        not has_body_h1, 3,
+        "Remove <h1> from the body; the article headline is already the page H1.")
     add("faqs", f"Has >= {MIN_FAQS} FAQs (rich results)",
         len(faqs) >= MIN_FAQS, 8,
         f"Add >= {MIN_FAQS} FAQ items to qualify for FAQ rich results.")

@@ -4,6 +4,8 @@ Writes full SEO-optimised defence articles using
 Google Gemini API (completely FREE)
 """
 
+from __future__ import annotations
+
 import json
 import logging
 import re
@@ -33,6 +35,14 @@ ADVANCED ON-PAGE SEO RULES — FOLLOW EVERY ONE:
 - Add ONE outbound link to a high-authority source (e.g. official MoD/PIB/Reuters) using <a href='https://...'>.
 - Use short paragraphs (2-4 sentences) and descriptive <h2>/<h3> subheadings for scannability.
 
+GENERATIVE ENGINE OPTIMISATION (GEO) RULES — to get CITED by ChatGPT/Gemini/Perplexity:
+- ANSWER-FIRST: open the article with a 1-2 sentence direct answer to the likely user question, then expand.
+- EVIDENCE: include several concrete statistics (numbers, ranges, dates, percentages) drawn from the source material.
+- CITE SOURCES: attribute key facts to named, authoritative sources (MoD, PIB, DRDO, Reuters, Jane's, SIPRI) with the outbound link.
+- QUOTATION: if the source material contains a relevant quote from a named official or expert, include it verbatim with attribution.
+- Prefer self-contained sentences and bullet lists so an AI can extract a clean, quotable passage.
+- ACCURACY IS NON-NEGOTIABLE: NEVER fabricate or guess statistics, dates, quotes, names, or attributions. Use only facts supported by the source material/topic. If a specific figure or quote is not available, write accurately without inventing one. A wrong fact is far worse than a missing one.
+
 FORMATTING RULES — VERY IMPORTANT:
 - Use HTML tags: <p>, <h2>, <h3>, <ul>, <li>, <strong>, <a>
 - Do NOT use markdown (no # ## ### * ** -)
@@ -53,12 +63,13 @@ KEYWORDS TO INCLUDE: {keywords}
 Write:
 1. Full article body in HTML (1100-1500 words)
 2. Use <h2> for main sections, <h3> for subsections
-3. Put the focus keyword in the first sentence and in at least one <h2>
+3. Open with a 1-2 sentence DIRECT ANSWER to the likely question, then put the focus keyword in the first sentence and in at least one <h2>
 4. Bold all weapons systems, technical terms, organisation names
-5. Include specific facts, figures, capabilities, ranges
-6. Analyse implications for India throughout
-7. Add one internal link <a href='/category/{category}'>{category}</a> and one outbound authority link
-8. End article with: <p><em>DefencePost.in covers Indian defence and strategic affairs. Read more in our {category} section.</em></p>
+5. Include specific facts, figures, capabilities, ranges — use several concrete statistics, but ONLY accurate ones (never invent numbers, dates, quotes, or names)
+6. If the source contains a quote from a named official/expert, include it verbatim with attribution
+7. Analyse implications for India throughout
+8. Add one internal link <a href='/category/{category}'>{category}</a> and one outbound authority link
+9. End article with: <p><em>DefencePost.in covers Indian defence and strategic affairs. Read more in our {category} section.</em></p>
 
 Respond ONLY in this exact JSON format:
 {{

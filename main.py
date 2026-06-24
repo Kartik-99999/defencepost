@@ -17,7 +17,8 @@ from news_fetcher import fetch_all_news
 from india_filter import prioritise_for_india
 from article_writer import write_article
 from image_fetcher import fetch_cover_image
-from seo_optimizer import optimize as seo_optimize, report_summary
+from seo_optimizer import optimize as seo_optimize, report_summary as seo_report_summary
+import geo_optimizer
 from publisher import publish_article, check_backend_health
 
 # ── LOGGING ────────────────────────────────────────────────────
@@ -124,13 +125,21 @@ def main():
         # STEP 5.5: Advanced SEO optimisation (meta fields + scoring + structured data)
         log.info(f"\n[STEP 5.5] Running advanced SEO optimisation...")
         article = seo_optimize(article, topic, site_url=SITE_URL)
-        log.info(f"✅ {report_summary(article['_seoReport'])}")
+        log.info(f"✅ {seo_report_summary(article['_seoReport'])}")
         log.info(f"   Focus keyword: '{article.get('focusKeyword', '')}'")
         log.info(f"   FAQs: {len(article.get('faqs', []))} | "
                  f"Key takeaways: {len(article.get('keyTakeaways', []))}")
         if article.get('seoScore', 0) < 60:
             fixes = article['_seoReport']['recommendations'][:3]
             log.warning("⚠️  SEO score below 60 — top fixes: " + "; ".join(fixes))
+
+        # STEP 5.6: Generative Engine Optimisation (AI citability: stats/quotes/citations)
+        log.info(f"\n[STEP 5.6] Running GEO (AI citability) analysis...")
+        article = geo_optimizer.optimize(article, topic, site_url=SITE_URL)
+        log.info(f"✅ {geo_optimizer.report_summary(article['_geoReport'])}")
+        if article.get('geoScore', 0) < 60:
+            fixes = article['_geoReport']['recommendations'][:3]
+            log.warning("⚠️  GEO score below 60 — top fixes: " + "; ".join(fixes))
 
         # STEP 6: Publish to DefencePost.in
         log.info(f"\n[STEP 6] Publishing to DefencePost.in...")

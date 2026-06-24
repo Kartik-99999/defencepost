@@ -102,6 +102,9 @@ def publish_article(
         'keyTakeaways':    article.get('keyTakeaways', []),
         'faqs':            article.get('faqs', []),
         'seoScore':        article.get('seoScore', 0),
+        # ── GEO (AI citability) fields ───────────────────────
+        'geoScore':        article.get('geoScore', 0),
+        'aiSummary':       article.get('aiSummary', ''),
     }
 
     # Validate required fields
@@ -132,6 +135,7 @@ def publish_article(
         log.info(f"Status: {payload['status']}")
         log.info(f"Tags: {payload['tags'][:5]}")
         log.info(f"SEO score: {payload['seoScore']}/100 | focus keyword: '{payload['focusKeyword']}'")
+        log.info(f"GEO score: {payload['geoScore']}/100 (AI citability)")
 
         response = requests.post(
             url,
