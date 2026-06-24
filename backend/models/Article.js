@@ -67,7 +67,10 @@ const articleSchema = new mongoose.Schema({
     question: { type: String },
     answer:   { type: String }
   }],
-  seoScore:        { type: Number, default: 0, min: 0, max: 100 }
+  seoScore:        { type: Number, default: 0, min: 0, max: 100 },
+  // ── GEO (Generative Engine Optimization) fields ──
+  geoScore:        { type: Number, default: 0, min: 0, max: 100 },
+  aiSummary:       { type: String, default: '', maxlength: [600, 'AI summary too long'] }
 }, { timestamps: true });
 
 // Auto-generate slug from title
