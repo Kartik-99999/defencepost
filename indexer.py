@@ -207,6 +207,43 @@ def build_urls(articles: list) -> list:
     return urls
 
 
+def _load_service_account_json(raw):
+    """Parse the service-account secret into a dict, tolerating common paste issues.
+
+    Handles: surrounding whitespace, a single pair of wrapping quotes, and a
+    base64-encoded blob (a robust way to store the JSON without newline/quoting
+    problems). Returns a dict, or None with an actionable, non-secret-leaking log.
+    """
+    text = (raw or '').strip()
+    if not text:
+        log.error("GOOGLE_SERVICE_ACCOUNT_JSON is empty")
+        return None
+
+    # Strip one pair of wrapping quotes if the whole value is quoted
+    if len(text) >= 2 and text[0] == text[-1] and text[0] in ("'", '"'):
+        text = text[1:-1].strip()
+
+    # If it doesn't look like JSON, it may be base64-encoded
+    if not text.startswith('{'):
+        try:
+            import base64
+            decoded = base64.b64decode(text).decode('utf-8').strip()
+            if decoded.startswith('{'):
+                text = decoded
+        except Exception:
+            pass
+
+    try:
+        return json.loads(text)
+    except json.JSONDecodeError as e:
+        # Position/length only — never logs the key material itself
+        log.error(f"GOOGLE_SERVICE_ACCOUNT_JSON is not valid JSON: {e}")
+        log.error(f"  received {len(text)} chars; starts with {text[:1]!r}, ends with {text[-1:]!r}")
+        log.error("  Fix: paste the ENTIRE service-account .json contents as the secret value")
+        log.error("       (no surrounding quotes, no truncation) — or store it base64-encoded.")
+        return None
+
+
 def get_google_token(service_account_json: str) -> str | None:
     """
     Get OAuth2 access token from Google Service Account
@@ -219,11 +256,9 @@ def get_google_token(service_account_json: str) -> str | None:
         import hmac
         from urllib.parse import urlencode
 
-        # Parse service account JSON
-        try:
-            creds = json.loads(service_account_json)
-        except json.JSONDecodeError:
-            log.error("Invalid JSON in GOOGLE_SERVICE_ACCOUNT_JSON")
+        # Parse service account JSON (tolerant of quoting / base64)
+        creds = _load_service_account_json(service_account_json)
+        if creds is None:
             return None
 
         # Required fields
