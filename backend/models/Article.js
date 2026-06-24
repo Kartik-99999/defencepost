@@ -53,7 +53,21 @@ const articleSchema = new mongoose.Schema({
   readTime: {
     type: Number,
     default: 5
-  }
+  },
+
+  // ── Advanced SEO fields (backward compatible; all optional) ──
+  metaTitle:       { type: String, default: '', maxlength: [120, 'Meta title too long'] },
+  metaDescription: { type: String, default: '', maxlength: [400, 'Meta description too long'] },
+  focusKeyword:    { type: String, default: '' },
+  keywords:        [{ type: String }],
+  coverImageAlt:   { type: String, default: '' },
+  keyTakeaways:    [{ type: String }],
+  faqs: [{
+    _id: false,
+    question: { type: String },
+    answer:   { type: String }
+  }],
+  seoScore:        { type: Number, default: 0, min: 0, max: 100 }
 }, { timestamps: true });
 
 // Auto-generate slug from title
