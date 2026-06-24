@@ -1,0 +1,52 @@
+name: Cleanup Low-Value Articles
+
+# Manual only. Dry-run by default — review the logs, then re-run with confirm: yes.
+on:
+  workflow_dispatch:
+    inputs:
+      confirm:
+        description: 'Type "yes" to actually delete (anything else = dry-run preview)'
+        required: false
+        default: 'no'
+      include_thin:
+        description: 'Also delete thin posts? (true/false)'
+        required: false
+        default: 'false'
+      delete_slugs:
+        description: 'Comma-separated slugs to delete (reviewed near-duplicates)'
+        required: false
+        default: ''
+
+jobs:
+  cleanup:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+          cache: 'pip'
+
+      - name: Install dependencies
+        run: pip install -r requirements.txt
+
+      - name: Run cleanup (dry-run unless confirm=yes)
+        env:
+          BACKEND_URL:    ${{ secrets.BACKEND_URL }}
+          ADMIN_EMAIL:    ${{ secrets.ADMIN_EMAIL }}
+          ADMIN_PASSWORD: ${{ secrets.ADMIN_PASSWORD }}
+          # Inputs via env (never interpolate ${{ }} directly into the script body)
+          CONFIRM:        ${{ github.event.inputs.confirm }}
+          INCLUDE_THIN:   ${{ github.event.inputs.include_thin }}
+          DELETE_SLUGS:   ${{ github.event.inputs.delete_slugs }}
+        run: |
+          ARGS=()
+          [ "$CONFIRM" = "yes" ] && ARGS+=(--confirm)
+          [ "$INCLUDE_THIN" = "true" ] && ARGS+=(--include-thin)
+          [ -n "$DELETE_SLUGS" ] && ARGS+=(--delete-slugs "$DELETE_SLUGS")
+          echo "Running cleanup_articles.py ${ARGS[*]:-(dry-run)}"
+          python cleanup_articles.py "${ARGS[@]}"
