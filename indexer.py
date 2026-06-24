@@ -5,6 +5,8 @@ Automatically submits every new article URL to Google for indexing
 Runs after article generation OR on its own schedule
 """
 
+from __future__ import annotations
+
 import os
 import sys
 import json
@@ -21,8 +23,19 @@ logging.basicConfig(
 log = logging.getLogger(__name__)
 
 # ── CONFIG ─────────────────────────────────────────────────────
-BACKEND_URL      = os.environ.get('BACKEND_URL', 'https://defencepost-backend-e9fn.onrender.com/api')
-SITE_URL         = os.environ.get('SITE_URL', 'https://defencepost.live')
+def _clean_url(value, default):
+    """Return the env value if set & non-empty, else the default; strip trailing '/'.
+
+    IMPORTANT: os.environ.get('X', default) returns '' (not the default) when a
+    GitHub Actions secret is referenced but not set in the repo. That empty
+    string shadows the default and breaks URL building, so fall back explicitly
+    on empty values with `or`.
+    """
+    url = (value or '').strip().rstrip('/')
+    return url or default.rstrip('/')
+
+BACKEND_URL      = _clean_url(os.environ.get('BACKEND_URL'), 'https://defencepost-backend-e9fn.onrender.com/api')
+SITE_URL         = _clean_url(os.environ.get('SITE_URL'), 'https://defencepost.live')
 GOOGLE_API_KEY   = os.environ.get('GOOGLE_INDEXING_API_KEY', '')
 GOOGLE_KEY_JSON  = os.environ.get('GOOGLE_SERVICE_ACCOUNT_JSON', '')
 
@@ -40,6 +53,14 @@ def main():
         log.error("GOOGLE_SERVICE_ACCOUNT_JSON not set. Exiting.")
         log.error("See README for how to get Google Service Account credentials")
         sys.exit(1)
+
+    if not BACKEND_URL.startswith(('http://', 'https://')):
+        log.error(f"BACKEND_URL is invalid or empty: '{BACKEND_URL}'")
+        log.error("Set the BACKEND_URL secret: repo Settings → Secrets and variables → Actions")
+        sys.exit(1)
+
+    log.info(f"Backend: {BACKEND_URL}")
+    log.info(f"Site:    {SITE_URL}")
 
     # Step 1: Get all published article slugs from backend
     log.info("\n[STEP 1] Fetching published articles from DefencePost backend...")
