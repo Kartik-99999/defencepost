@@ -49,7 +49,8 @@ FORMATTING RULES — VERY IMPORTANT:
 - Every major section needs an <h2> heading
 - Bold important terms: <strong>term</strong>
 - Wrap every paragraph in <p></p>
-- CRITICAL: Use single quotes for ALL HTML attributes (e.g., <a href='/category/Naval'>) to avoid breaking JSON strings."""
+- CRITICAL: Use single quotes for ALL HTML attributes (e.g., <a href='/category/Naval'>) to avoid breaking JSON strings.
+- CRITICAL: For quotation marks INSIDE the article text (quoting a person/source), use curly quotes (&ldquo; and &rdquo;) or single quotes — NEVER straight double-quote (") characters — so the JSON string never breaks."""
 
 ARTICLE_PROMPT = """Write a comprehensive, SEO-optimised defence article for DefencePost.in.
 
@@ -96,6 +97,16 @@ Respond ONLY in this exact JSON format:
 }}"""
 
 
+def _parse_article_json(response_text: str) -> dict:
+    """Strip markdown fences (if any) and parse the model's JSON.
+    Raises json.JSONDecodeError on malformed output."""
+    t = (response_text or "").strip()
+    t = re.sub(r'^```json\s*', '', t)
+    t = re.sub(r'^```\s*', '', t)
+    t = re.sub(r'\s*```$', '', t).strip()
+    return json.loads(t)
+
+
 def write_article(topic: dict, gemini_api_key: str) -> dict | None:
     """
     Write full article using Gemini 1.5 Flash (free) with JSON Mode
@@ -127,63 +138,60 @@ def write_article(topic: dict, gemini_api_key: str) -> dict | None:
     try:
         log.info(f"Writing article with Gemini: {topic['title'][:60]}...")
 
-        # THE FIX: Added 'response_mime_type' for strict JSON Mode.
-        # 8192 tokens gives headroom for the longer body + FAQs + takeaways.
+        # JSON Mode + 8192 tokens for the longer body + FAQs + takeaways.
         # generate_with_retry handles free-tier 429 rate limits with backoff.
-        response = generate_with_retry(
-            model,
-            prompt,
-            generation_config={
-                'temperature': 0.7,
-                'max_output_tokens': 8192,
-                'response_mime_type': 'application/json',
-            }
-        )
-
-        response_text = response.text.strip()
-
-        # Clean markdown fences if Gemini still includes them despite JSON mode
-        response_text = re.sub(r'^```json\s*', '', response_text)
-        response_text = re.sub(r'^```\s*', '', response_text)
-        response_text = re.sub(r'\s*```$', '', response_text)
-        response_text = response_text.strip()
-
-        # Parse JSON
-        try:
-            article = json.loads(response_text)
-
-            # Validate required fields
-            required = ['title', 'content', 'excerpt', 'category']
-            missing = [f for f in required if not article.get(f)]
-            if missing:
-                log.error(f"Missing fields: {missing}")
+        # If the model returns malformed JSON (e.g. an unescaped quote in long
+        # HTML), regenerate ONCE at a lower temperature before giving up.
+        article = None
+        gen_config = {
+            'temperature': 0.7,
+            'max_output_tokens': 8192,
+            'response_mime_type': 'application/json',
+        }
+        for attempt in range(1, 3):
+            response = generate_with_retry(model, prompt, generation_config=gen_config)
+            try:
+                article = _parse_article_json(response.text)
+                break
+            except json.JSONDecodeError as e:
+                log.warning(f"JSON parse error (attempt {attempt}/2): {e}")
+                if attempt == 1:
+                    log.warning("Regenerating once at lower temperature for cleaner JSON...")
+                    gen_config = dict(gen_config, temperature=0.4)
+                    continue
+                log.error(f"Raw response preview: {response.text.strip()[:300]}...")
                 return None
 
-            # Add defaults
-            article.setdefault('author', 'Kartik Bhardwaj')
-            article.setdefault('status', 'published')
-            article.setdefault('featured', False)
-
-            # SEO field defaults (seo_optimizer.optimize() fills any gaps later)
-            article.setdefault('metaTitle', '')
-            article.setdefault('metaDescription', '')
-            article.setdefault('focusKeyword', '')
-            article.setdefault('secondaryKeywords', [])
-            article.setdefault('coverImageAlt', '')
-            article.setdefault('keyTakeaways', [])
-            article.setdefault('faqs', [])
-
-            # Calculate read time
-            word_count = len(re.sub(r'<[^>]+>', '', article.get('content', '')).split())
-            article['readTime'] = article.get('readTime') or max(1, word_count // 200)
-
-            log.info(f"✅ Article written successfully")
-            return article
-
-        except json.JSONDecodeError as e:
-            log.error(f"JSON parse error: {e}")
-            log.error(f"Raw response preview: {response_text[:300]}...")
+        if article is None:
             return None
+
+        # Validate required fields
+        required = ['title', 'content', 'excerpt', 'category']
+        missing = [f for f in required if not article.get(f)]
+        if missing:
+            log.error(f"Missing fields: {missing}")
+            return None
+
+        # Add defaults
+        article.setdefault('author', 'Kartik Bhardwaj')
+        article.setdefault('status', 'published')
+        article.setdefault('featured', False)
+
+        # SEO field defaults (seo_optimizer.optimize() fills any gaps later)
+        article.setdefault('metaTitle', '')
+        article.setdefault('metaDescription', '')
+        article.setdefault('focusKeyword', '')
+        article.setdefault('secondaryKeywords', [])
+        article.setdefault('coverImageAlt', '')
+        article.setdefault('keyTakeaways', [])
+        article.setdefault('faqs', [])
+
+        # Calculate read time
+        word_count = len(re.sub(r'<[^>]+>', '', article.get('content', '')).split())
+        article['readTime'] = article.get('readTime') or max(1, word_count // 200)
+
+        log.info(f"✅ Article written successfully")
+        return article
 
     except Exception as e:
         log.error(f"Gemini article writing error: {e}")

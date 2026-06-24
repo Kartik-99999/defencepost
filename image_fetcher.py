@@ -4,6 +4,8 @@ Automatically fetches relevant cover images from Wikimedia Commons
 Free, legal, high-quality defence images
 """
 
+from __future__ import annotations
+
 import requests
 import logging
 import random
@@ -59,9 +61,12 @@ def extract_smart_queries(headline: str) -> list:
     clean_headline = re.sub(r'[^\w\s]', ' ', headline)
     
     # Filler words that ruin image searches
-    stopwords = {'in', 'the', 'of', 'and', 'to', 'for', 'a', 'an', 'is', 'on', 'with', 
-                 'unveils', 'charting', 'future', 'strategic', 'spark', 'deepen', 
-                 'amidst', 'dynamics', 'imperatives', 'evolving', 'forges', 'leap', 'india', 'indian'}
+    stopwords = {'in', 'the', 'of', 'and', 'to', 'for', 'a', 'an', 'is', 'on', 'with',
+                 'unveils', 'charting', 'future', 'strategic', 'spark', 'deepen',
+                 'amidst', 'dynamics', 'imperatives', 'evolving', 'forges', 'leap', 'india', 'indian',
+                 # generic roles/titles that should never be the image subject
+                 'defence', 'defense', 'minister', 'ministry', 'chief', 'general', 'gen',
+                 'prime', 'president', 'secretary', 'government', 'govt', 'headquarters'}
                  
     words = clean_headline.split()
     
@@ -85,16 +90,23 @@ def extract_smart_queries(headline: str) -> list:
 
 def build_search_queries(keywords: list, headline: str = None) -> list:
     """
-    Build optimised search queries prioritizing the exact headline.
+    Build optimised search queries, prioritising the article's specific SUBJECT
+    (topic keywords + headline names) over generic role/topic terms.
     """
     queries = []
 
-    # 1. Highest Priority: Analyze the actual article headline
-    if headline:
-        smart_queries = extract_smart_queries(headline)
-        queries.extend(smart_queries)
+    # 1. Highest priority: the explicit subject keyword(s), e.g. "Rajnath Singh".
+    if keywords:
+        for kw in keywords[:2]:
+            kw = (kw or '').strip()
+            if len(kw) > 3:
+                queries.append(kw)
 
-    # 2. Check keyword map
+    # 2. Names/entities extracted from the actual headline.
+    if headline:
+        queries.extend(extract_smart_queries(headline))
+
+    # 3. Mapped, known-good defence imagery for recognised keywords.
     if keywords:
         keywords_lower = [k.lower() for k in keywords]
         for key, search_terms in IMAGE_KEYWORD_MAP.items():
@@ -105,7 +117,7 @@ def build_search_queries(keywords: list, headline: str = None) -> list:
             if len(kw) > 3:
                 queries.append(f"{kw} military")
 
-    # 3. Final Default fallbacks
+    # 4. Final Default fallbacks
     queries.append("Indian Armed Forces")
     queries.append("Indian Air Force fighter jet")
 
@@ -168,9 +180,10 @@ def search_wikimedia(query: str) -> str | None:
 
             valid_images.append(url)
 
-        # ✨ THE FIX: Pick a random image from the pool!
+        # Favour relevance: choose from the TOP few search-ranked matches, not a
+        # random pick across 30 (which caused off-topic / wrong-person images).
         if valid_images:
-            return random.choice(valid_images)
+            return random.choice(valid_images[:5])
 
         return None
 
