@@ -39,6 +39,12 @@ SITE_URL         = _clean_url(os.environ.get('SITE_URL'), 'https://defencepost.l
 GOOGLE_API_KEY   = os.environ.get('GOOGLE_INDEXING_API_KEY', '')
 GOOGLE_KEY_JSON  = os.environ.get('GOOGLE_SERVICE_ACCOUNT_JSON', '')
 
+# Only submit articles published/updated within this many days (conserves the
+# Indexing API daily quota by not re-submitting unchanged old articles every run).
+# Set INDEX_ALL=true for a one-off full backfill of every URL.
+INDEX_RECENT_DAYS = int(os.environ.get('INDEX_RECENT_DAYS', '3') or '3')
+INDEX_ALL         = os.environ.get('INDEX_ALL', '').strip().lower() in ('1', 'true', 'yes')
+
 # Google Indexing API endpoint
 INDEXING_API_URL = "https://indexing.googleapis.com/v3/urlNotifications:publish"
 
@@ -73,8 +79,13 @@ def main():
     log.info(f"Found {len(articles)} published articles")
 
     # Step 2: Build full URLs
-    urls = build_urls(articles)
-    log.info(f"Built {len(urls)} article URLs to index")
+    recent = 0 if INDEX_ALL else INDEX_RECENT_DAYS
+    if INDEX_ALL:
+        log.info("INDEX_ALL set — submitting every URL (full backfill).")
+    else:
+        log.info(f"Submitting articles updated in the last {recent} day(s) + evergreen pages.")
+    urls = build_urls(articles, recent_days=recent, include_evergreen=True)
+    log.info(f"Built {len(urls)} URLs to index")
 
     # Step 3: Get Google OAuth token
     log.info("\n[STEP 2] Authenticating with Google Indexing API...")
@@ -157,25 +168,51 @@ def fetch_all_articles() -> list:
     return all_articles
 
 
-def build_urls(articles: list) -> list:
+def _is_recent(iso_str: str, days: int) -> bool:
+    """True if the ISO timestamp is within the last `days` days."""
+    if not iso_str:
+        return False
+    try:
+        dt = datetime.fromisoformat(str(iso_str).replace('Z', '+00:00'))
+        if dt.tzinfo is None:
+            dt = dt.replace(tzinfo=timezone.utc)
+        return (datetime.now(timezone.utc) - dt) <= timedelta(days=days)
+    except Exception:
+        return True  # if a date can't be parsed, don't silently drop the article
+
+
+def build_urls(articles: list, recent_days: int = 0, include_evergreen: bool = True) -> list:
     """
-    Build full article URLs from slugs
-    Also includes category pages and static pages
+    Build full URLs to submit. If recent_days > 0, only include articles published
+    or updated within that window (so unchanged old articles aren't re-submitted
+    every run, conserving the Indexing API daily quota). Evergreen pages (home,
+    static, categories) are included when include_evergreen is True.
     """
     urls = []
+    skipped = 0
 
     # Article URLs
     for article in articles:
         slug = article.get('slug', '')
-        if slug:
-            url = f"{SITE_URL}/article/{slug}"
-            updated = article.get('updatedAt', article.get('createdAt', ''))
-            urls.append({
-                'url': url,
-                'type': 'URL_UPDATED',
-                'slug': slug,
-                'updated': updated
-            })
+        if not slug:
+            continue
+        updated = article.get('updatedAt', article.get('createdAt', ''))
+        if recent_days > 0 and not _is_recent(updated, recent_days):
+            skipped += 1
+            continue
+        urls.append({
+            'url': f"{SITE_URL}/article/{slug}",
+            'type': 'URL_UPDATED',
+            'slug': slug,
+            'updated': updated
+        })
+
+    if recent_days > 0 and skipped:
+        log.info(f"  Skipped {skipped} article(s) older than {recent_days} day(s) to conserve quota "
+                 f"(set INDEX_ALL=true for a full backfill).")
+
+    if not include_evergreen:
+        return urls
 
     # Static pages
     static_pages = [
@@ -319,6 +356,7 @@ def submit_urls(urls: list, token: str) -> list:
     Rate limited to 200 URLs per day on free tier
     """
     results = []
+    shown_403_detail = False
     headers = {
         'Authorization': f'Bearer {token}',
         'Content-Type': 'application/json'
@@ -358,30 +396,52 @@ def submit_urls(urls: list, token: str) -> list:
                 })
 
             elif response.status_code == 429:
-                log.warning(f"  [{i}/{len(urls_to_process)}] ⚠️  Rate limited. Waiting 60s...")
+                log.warning(f"  [{i}/{len(urls_to_process)}] ⚠️  Rate limited. Waiting 60s and retrying once...")
                 time.sleep(60)
-                # Retry once
                 response2 = requests.post(
                     INDEXING_API_URL,
                     headers=headers,
                     json=payload,
                     timeout=15
                 )
-                success = response2.status_code == 200
-                results.append({
-                    'url':     url,
-                    'success': success,
-                    'status':  response2.status_code,
-                    'error':   'Rate limited' if not success else ''
-                })
+                if response2.status_code == 200:
+                    log.info(f"  [{i}/{len(urls_to_process)}] ✅ {url} (after retry)")
+                    results.append({'url': url, 'success': True, 'status': 200})
+                else:
+                    # Still limited after a 60s wait → the daily quota is almost
+                    # certainly exhausted. Stop now instead of waiting 60s on EVERY
+                    # remaining URL (which previously ran past the 15-min workflow
+                    # timeout and got the job cancelled).
+                    submitted = sum(1 for r in results if r['success'])
+                    remaining = len(urls_to_process) - i + 1
+                    log.error(f"  [{i}/{len(urls_to_process)}] ⚠️  Still rate-limited after retry "
+                              f"(HTTP {response2.status_code}).")
+                    log.error("Google Indexing API daily quota looks exhausted (~200 URLs/day, resets at "
+                              "midnight US-Pacific). Stopping early to avoid a timeout.")
+                    log.error(f"Submitted {submitted} URL(s) this run; {remaining} remaining were skipped "
+                              f"and will be retried on the next run.")
+                    results.append({'url': url, 'success': False, 'status': response2.status_code,
+                                    'error': 'Rate limited — daily quota likely exhausted'})
+                    break
 
             elif response.status_code == 403:
-                log.error(f"  [{i}/{len(urls_to_process)}] ❌ Permission denied for: {url}")
-                log.error(f"     Make sure site is verified in Search Console")
+                detail = ' '.join(response.text.split())[:300]
+                if not shown_403_detail:
+                    log.error(f"  [{i}/{len(urls_to_process)}] ❌ 403 for {url}")
+                    log.error(f"     Google says: {detail}")
+                    log.error("     → Fix (pick what matches the message above):")
+                    log.error("       1) Enable 'Web Search Indexing API' in the SERVICE ACCOUNT's")
+                    log.error("          own project (the one in its client_email), not just defencepost-ai.")
+                    log.error("       2) Add the service-account email as a VERIFIED OWNER of the")
+                    log.error("          Search Console property that matches SITE_URL (use a Domain")
+                    log.error("          property to cover www + non-www).")
+                    shown_403_detail = True
+                else:
+                    log.error(f"  [{i}/{len(urls_to_process)}] ❌ 403 Permission denied: {url}")
                 results.append({
                     'url':     url,
                     'success': False,
-                    'error':   'Permission denied — verify site in Search Console'
+                    'error':   f'403: {detail}' if detail else 'Permission denied — verify site in Search Console'
                 })
 
             else:
