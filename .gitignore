@@ -1,4 +1,14 @@
-node_modules
+node_modules/
 .env
+.env.local
+.env.*.local
 .DS_Store
+Thumbs.db
 uploads/
+backend/release.zip
+__pycache__/
+*.py[cod]
+.venv/
+.pytest_cache/
+automation/extras/sitemap.xml
+automation/extras/news-sitemap.xml

@@ -1,162 +1,87 @@
-# DefencePost.in — Full Stack Setup Guide
+# DefencePost.live
 
-## Project Structure
-```
+Unified monorepo for **DefencePost.live** — independent Indian defence journalism platform, backend API, and daily automation pipelines.
+
+🌐 **Live:** [www.defencepost.live](https://www.defencepost.live)
+
+---
+
+## Repository Structure
+
+```text
 defencepost/
-├── backend/
-│   ├── models/          # Database schemas
-│   │   ├── Article.js
-│   │   ├── User.js
-│   │   ├── Subscriber.js
-│   │   └── Comment.js
-│   ├── routes/          # API endpoints
-│   │   ├── auth.js
-│   │   ├── articles.js
-│   │   └── newsletter.js
+├── frontend/
+│   ├── README.md                  # Static frontend overview & SEO details
+│   └── public/                    # Static site deployed on Vercel (Root Directory: frontend/public)
+│       ├── index.html             # Reader SPA shell
+│       ├── admin/index.html       # Admin publishing panel
+│       ├── vercel.json            # /article/* & /category/* rewrites
+│       └── ...
+├── backend/                       # Express + MongoDB REST API (Azure Web App: defencepost-api)
+│   ├── server.js
+│   ├── models/
+│   ├── routes/
 │   ├── middleware/
-│   │   ├── auth.js      # JWT protection
-│   │   └── upload.js    # Image uploads
-│   ├── uploads/         # Uploaded images
-│   ├── server.js        # Main Express server
-│   ├── package.json
-│   └── .env.example     # Copy this to .env
-└── frontend/
-    ├── public/
-    │   └── index.html   # Main website
-    └── admin/
-        └── index.html   # Admin panel
+│   └── .env.example
+├── automation/
+│   ├── articles/                  # Daily AI article generator & cleanup utility
+│   ├── search-indexer/            # Google Search Console auto-indexer
+│   └── extras/                    # Telegram/X auto-poster, Google Drive backup & News sitemap
+└── .github/workflows/
+    ├── main.yml                   # Deploy backend to Azure (on backend/** changes or manual)
+    ├── daily-articles.yml         # 6:00 AM IST — Daily AI article generation
+    ├── cleanup-articles.yml       # Manual — Low-value / duplicate article cleanup
+    ├── search-indexer.yml         # 7:00 AM IST — Google Indexing API submission
+    └── daily-automations.yml      # 2:00 AM / 7:00 AM / 7:30 AM IST — Backup, social, sitemap
 ```
 
----
-
-## STEP 1 — Set Up Free MongoDB Database
-
-1. Go to https://mongodb.com/atlas → Create free account
-2. Create a FREE cluster (M0 — always free)
-3. Create a database user (username + password)
-4. Whitelist all IPs: `0.0.0.0/0`
-5. Click "Connect" → "Drivers" → Copy the connection string
-6. It looks like: `mongodb+srv://user:password@cluster0.xxxxx.mongodb.net/`
-7. Add `/defencepost` at the end
+*(Previously maintained across `defencepost`, `defence_post`, `defencepost-automation`, `defencepost-search_automation`, and `defencepost-extras` — all commit histories are preserved under their respective directories.)*
 
 ---
 
-## STEP 2 — Configure Environment Variables
+## Deployment
 
+- **Frontend (Vercel):** Connect this repository with **Root Directory** set to `frontend/public`. See [`frontend/README.md`](./frontend/README.md).
+- **Backend (Azure Web App):** `.github/workflows/main.yml` packages `./backend` and deploys to `defencepost-api` whenever `backend/**` changes on `main` (or via manual dispatch).
+
+---
+
+## GitHub Actions Secrets
+
+Configure these under **Settings → Secrets and variables → Actions**:
+
+| Secret | Used By |
+|--------|---------|
+| `AZURE_WEBAPP_PUBLISH_PROFILE` | `main.yml` (Azure backend deploy) |
+| `BACKEND_URL` | All automation workflows (e.g. `https://defencepost-api.azurewebsites.net/api`) |
+| `SITE_URL` | `search-indexer.yml`, `daily-automations.yml` (e.g. `https://www.defencepost.live`) |
+| `GEMINI_API_KEY` | `daily-articles.yml` |
+| `NEWSAPI_KEY` | `daily-articles.yml` (optional) |
+| `ADMIN_EMAIL` | `daily-articles.yml`, `cleanup-articles.yml` |
+| `ADMIN_PASSWORD` | `daily-articles.yml`, `cleanup-articles.yml` |
+| `GOOGLE_SERVICE_ACCOUNT_JSON` | `search-indexer.yml`, `daily-automations.yml` (backup) |
+| `GDRIVE_FOLDER_ID` | `daily-automations.yml` (backup) |
+| `TELEGRAM_BOT_TOKEN`, `TELEGRAM_CHANNEL_ID` | `daily-automations.yml` (optional social poster) |
+| `TWITTER_API_KEY`, `TWITTER_API_SECRET`, `TWITTER_ACCESS_TOKEN`, `TWITTER_ACCESS_TOKEN_SECRET` | `daily-automations.yml` (optional social poster) |
+| `NETLIFY_TOKEN`, `NETLIFY_SITE_ID` | `daily-automations.yml` (optional sitemap upload) |
+
+---
+
+## Local Development
+
+### Backend
 ```bash
 cd backend
 cp .env.example .env
-# Edit .env and fill in:
-# - MONGODB_URI (from Step 1)
-# - JWT_SECRET (any random long string)
-# - ADMIN_EMAIL and ADMIN_PASSWORD (your login)
-```
-
----
-
-## STEP 3 — Run Locally (for testing)
-
-```bash
-# Install dependencies
-cd backend
 npm install
-
-# Start the server
 npm start
-
-# Visit: http://localhost:5000         → Website
-# Visit: http://localhost:5000/admin   → Admin Panel
 ```
 
----
-
-## STEP 4 — Create Your Admin Account
-
-On first run, open this URL in your browser:
-
-```
-POST http://localhost:5000/api/auth/setup
-Body: { "name": "Your Name", "email": "admin@defencepost.in", "password": "YourPassword" }
-```
-
-Or use this curl command:
+### Frontend
 ```bash
-curl -X POST http://localhost:5000/api/auth/setup \
-  -H "Content-Type: application/json" \
-  -d '{"name":"Your Name","email":"admin@defencepost.in","password":"YourStrongPassword"}'
+cd frontend/public
+npx serve .   # or: python3 -m http.server 3000
 ```
 
----
-
-## STEP 5 — Deploy FREE on Render.com
-
-1. Go to https://render.com → Create free account
-2. Push your project to GitHub (free)
-3. In Render → "New Web Service" → Connect GitHub repo
-4. Settings:
-   - **Root directory**: `backend`
-   - **Build command**: `npm install`
-   - **Start command**: `node server.js`
-5. Add Environment Variables (from your .env file)
-6. Click Deploy — your backend is live!
-
-### Connect your frontend:
-- Update `FRONTEND_URL` in Render env vars to your domain
-- Upload your frontend files to Netlify (drag & drop)
-- Set `API` in `frontend/public/index.html` to your Render URL:
-  ```js
-  const API = 'https://your-app.onrender.com/api';
-  ```
-
----
-
-## HOW TO PUBLISH AN ARTICLE
-
-1. Go to `https://defencepost.in/admin`
-2. Login with your admin email + password
-3. Click **"Write Article"** in the sidebar
-4. Fill in:
-   - **Title** — your article headline
-   - **Category** — Military, Cyber, etc.
-   - **Author** — your name
-   - **Excerpt** — short summary (shown on cards)
-   - **Content** — full article (supports HTML)
-   - **Cover Image** — upload a photo
-   - **Tags** — comma separated keywords
-5. Set **Status** to **Published**
-6. Click **Save Article** ✅
-7. Article appears on your website instantly!
-
----
-
-## API ENDPOINTS
-
-### Public
-- `GET /api/articles` — list articles
-- `GET /api/articles/:slug` — single article
-- `GET /api/articles/stats` — site statistics
-- `POST /api/newsletter/subscribe` — subscribe
-- `POST /api/newsletter/comment` — submit comment
-- `GET /api/newsletter/comments/:id` — article comments
-
-### Admin (requires JWT token)
-- `POST /api/auth/login` — login
-- `GET /api/auth/me` — get current user
-- `GET /api/articles/admin/all` — all articles + drafts
-- `POST /api/articles` — create article
-- `PUT /api/articles/:id` — update article
-- `DELETE /api/articles/:id` — delete article
-- `POST /api/articles/upload-image` — upload image
-- `GET /api/newsletter/subscribers` — all subscribers
-- `GET /api/newsletter/comments` — pending comments
-- `PUT /api/newsletter/comments/:id/approve` — approve comment
-
----
-
-## TECH STACK
-- **Backend**: Node.js + Express.js
-- **Database**: MongoDB Atlas (free)
-- **Auth**: JWT tokens
-- **Images**: Multer (local) or upgrade to Cloudinary
-- **Frontend**: Vanilla HTML/CSS/JS
-- **Hosting**: Render.com (backend) + Netlify (frontend)
+### Automations
+See the individual READMEs inside [`automation/articles/`](./automation/articles/README.md), [`automation/search-indexer/`](./automation/search-indexer/README.md), and [`automation/extras/`](./automation/extras/README.md).

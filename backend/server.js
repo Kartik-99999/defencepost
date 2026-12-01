@@ -57,7 +57,7 @@ app.get('/api/health', (req, res) => res.json({ status: 'ok', site: 'DefencePost
 
 // ── SERVE FRONTEND ─────────────────────────────────────
 app.get('/admin/*', (req, res) => {
-  res.sendFile(path.join(__dirname, '../frontend/admin/index.html'));
+  res.sendFile(path.join(__dirname, '../frontend/public/admin/index.html'));
 });
 app.get('*', (req, res) => {
   res.sendFile(path.join(__dirname, '../frontend/public/index.html'));
