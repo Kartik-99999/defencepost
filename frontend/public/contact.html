@@ -1,0 +1,224 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width,initial-scale=1.0"/>
+  <title>Contact Us — DefencePost.live</title>
+  <meta name="description" content="Contact DefencePost.live — Get in touch with our editorial team for submissions, corrections, and general enquiries."/>
+  <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@700;900&family=Source+Sans+3:wght@400;500;600&family=Oswald:wght@500;600&display=swap" rel="stylesheet"/>
+  <style>
+    *{box-sizing:border-box;margin:0;padding:0}
+    :root{--navy:#0a1628;--gold:#c9a84c;--red:#c0392b;--text:#1a1a2e;--muted:#666;--light:#f5f5f0;--border:#ddd;--white:#fff;--green:#27ae60}
+    body{font-family:'Source Sans 3',sans-serif;background:var(--white);color:var(--text)}
+    a{text-decoration:none;color:inherit}
+
+    .topbar{background:var(--navy);color:#aab;font-size:11px;padding:6px 40px;display:flex;justify-content:space-between;align-items:center}
+    .ticker{color:var(--gold);font-weight:600;margin-right:10px}
+    .header{background:var(--white);border-bottom:3px solid var(--navy);padding:16px 40px;display:flex;align-items:center;justify-content:space-between}
+    .brand-name{font-family:'Playfair Display',serif;font-size:32px;font-weight:900;color:var(--navy);display:flex;align-items:center;gap:6px;cursor:pointer}
+    .brand-name .post{color:var(--red)}
+    .brand-dot{width:10px;height:10px;background:var(--red);border-radius:50%;display:inline-block}
+    .brand-tag{font-family:'Oswald',sans-serif;font-size:11px;letter-spacing:3px;color:var(--gold);text-transform:uppercase;margin-top:4px}
+    nav{background:var(--navy);padding:0 40px;display:flex;flex-wrap:wrap}
+    nav a{font-family:'Oswald',sans-serif;font-size:13px;letter-spacing:1.5px;text-transform:uppercase;color:#ccd;padding:13px 18px;display:block;border-bottom:3px solid transparent;transition:all .15s}
+    nav a:hover{color:var(--gold);border-bottom-color:var(--gold)}
+
+    .page-hero{background:var(--navy);padding:50px 40px;border-bottom:3px solid var(--gold)}
+    .page-hero h1{font-family:'Playfair Display',serif;font-size:42px;font-weight:900;color:var(--white);margin-bottom:10px}
+    .page-hero p{font-family:'Oswald',sans-serif;font-size:13px;letter-spacing:1px;color:var(--gold)}
+
+    .content{max-width:1000px;margin:0 auto;padding:50px 40px;display:grid;grid-template-columns:1fr 1fr;gap:50px}
+    
+    .contact-info h2{font-family:'Playfair Display',serif;font-size:28px;font-weight:700;color:var(--navy);margin-bottom:16px}
+    .contact-info p{font-size:15px;line-height:1.8;color:#333;margin-bottom:20px}
+    
+    .contact-card{background:var(--light);padding:20px;margin-bottom:16px;border-left:3px solid var(--gold);display:flex;gap:14px;align-items:flex-start}
+    .contact-card-icon{font-size:20px;flex-shrink:0;margin-top:2px}
+    .contact-card h4{font-family:'Oswald',sans-serif;font-size:12px;letter-spacing:1.5px;text-transform:uppercase;color:var(--muted);margin-bottom:4px}
+    .contact-card p{font-size:14px;color:var(--navy);font-weight:500;margin:0}
+    .contact-card a{color:var(--red)}
+
+    .form-section h2{font-family:'Playfair Display',serif;font-size:28px;font-weight:700;color:var(--navy);margin-bottom:16px}
+    .form-group{margin-bottom:16px}
+    .form-group label{display:block;font-family:'Oswald',sans-serif;font-size:11px;letter-spacing:1.5px;text-transform:uppercase;color:var(--muted);margin-bottom:6px}
+    .form-group input,.form-group select,.form-group textarea{width:100%;padding:11px 14px;border:1px solid var(--border);font-family:'Source Sans 3',sans-serif;font-size:14px;outline:none;transition:border-color .2s;background:var(--white);color:var(--text)}
+    .form-group input:focus,.form-group select:focus,.form-group textarea:focus{border-color:var(--navy)}
+    .form-group textarea{min-height:130px;resize:vertical;line-height:1.6}
+    .form-row{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+    .btn-submit{width:100%;background:var(--navy);color:var(--gold);font-family:'Oswald',sans-serif;font-size:13px;letter-spacing:2px;padding:14px;border:none;cursor:pointer;text-transform:uppercase;transition:all .2s;margin-top:4px}
+    .btn-submit:hover{background:var(--gold);color:var(--navy)}
+    .form-note{font-size:12px;color:var(--muted);margin-top:10px;line-height:1.6}
+    .success-msg{background:#e8f8f0;border-left:3px solid var(--green);padding:14px;color:#1a7a42;font-size:14px;margin-top:12px;display:none}
+    .error-msg{background:#fdecea;border-left:3px solid var(--red);padding:14px;color:var(--red);font-size:14px;margin-top:12px;display:none}
+
+    .footer{background:var(--navy);color:#778;padding:30px 40px;margin-top:20px}
+    .footer-brand{font-family:'Playfair Display',serif;font-size:20px;color:var(--gold);font-weight:700;display:flex;align-items:center;gap:6px;margin-bottom:8px}
+    .footer-brand .post{color:var(--red)}
+    .footer-bottom{text-align:center;font-size:11px;color:#445;margin-top:16px;padding-top:16px;border-top:1px solid rgba(255,255,255,.1)}
+    .footer-links{display:flex;gap:20px;flex-wrap:wrap;margin-top:10px}
+    .footer-links a{font-size:12px;color:#778;cursor:pointer}
+    .footer-links a:hover{color:var(--gold)}
+
+    @media(max-width:768px){
+      .topbar,.header,.footer,.page-hero{padding-left:20px;padding-right:20px}
+      nav{padding-left:20px}
+      .page-hero h1{font-size:30px}
+      .content{grid-template-columns:1fr;padding:30px 20px;gap:30px}
+      .form-row{grid-template-columns:1fr}
+    }
+  </style>
+  <script>
+    window.si = window.si || function () { (window.siq = window.siq || []).push(arguments); };
+  </script>
+  <script defer src="/_vercel/speed-insights/script.js"></script>
+  <script>
+    window.va = window.va || function () { (window.vaq = window.vaq || []).push(arguments); };
+  </script>
+  <script defer src="/_vercel/insights/script.js"></script>
+</head>
+<body>
+
+<div class="topbar">
+  <div><span class="ticker">LIVE:</span> Latest defence news from India &amp; the world</div>
+  <div>defencepost.live</div>
+</div>
+
+<div class="header">
+  <div>
+    <div class="brand-name" onclick="window.location.href='/'">
+      Defence<span class="post">Post</span><span class="brand-dot"></span>
+    </div>
+    <div class="brand-tag">Top Defence News &amp; Updates from India &amp; the World</div>
+  </div>
+</div>
+
+<nav>
+  <a href="/">Home</a>
+  <a href="/about.html">About</a>
+  <a href="/contact.html">Contact</a>
+  <a href="/privacy-policy.html">Privacy Policy</a>
+  <a href="/disclaimer.html">Disclaimer</a>
+</nav>
+
+<div class="page-hero">
+  <h1>Contact Us</h1>
+  <p>GET IN TOUCH WITH THE DEFENCEPOST TEAM</p>
+</div>
+
+<div class="content">
+  <div class="contact-info">
+    <h2>Get In Touch</h2>
+    <p>We welcome correspondence from readers, defence analysts, veterans, researchers, and journalists. Whether you have a tip, a correction, a submission, or a general enquiry — we'd love to hear from you.</p>
+
+    <div class="contact-card">
+      <div class="contact-card-icon">📧</div>
+      <div>
+        <h4>General Enquiries</h4>
+        <p><a href="mailto:contact@defencepost.live">contact@defencepost.live</a></p>
+      </div>
+    </div>
+
+    <div class="contact-card">
+      <div class="contact-card-icon">✏️</div>
+      <div>
+        <h4>Article Submissions</h4>
+        <p><a href="mailto:submissions@defencepost.live">submissions@defencepost.live</a></p>
+      </div>
+    </div>
+
+    <div class="contact-card">
+      <div class="contact-card-icon">🔔</div>
+      <div>
+        <h4>Corrections &amp; Feedback</h4>
+        <p><a href="mailto:corrections@defencepost.live">corrections@defencepost.live</a></p>
+      </div>
+    </div>
+
+    <div class="contact-card">
+      <div class="contact-card-icon">📍</div>
+      <div>
+        <h4>Location</h4>
+        <p>India</p>
+      </div>
+    </div>
+
+    <div style="margin-top:24px;padding:20px;background:var(--navy);border-left:4px solid var(--gold)">
+      <p style="color:#aab;font-size:13px;line-height:1.7;margin:0">We typically respond to all enquiries within <strong style="color:var(--gold)">48 hours</strong>. For urgent news tips, please mention "URGENT" in your subject line.</p>
+    </div>
+  </div>
+
+  <div class="form-section">
+    <h2>Send a Message</h2>
+    <div class="form-row">
+      <div class="form-group">
+        <label>Your Name</label>
+        <input type="text" id="cf-name" placeholder="Full name"/>
+      </div>
+      <div class="form-group">
+        <label>Your Email</label>
+        <input type="email" id="cf-email" placeholder="email@example.com"/>
+      </div>
+    </div>
+    <div class="form-group">
+      <label>Subject</label>
+      <select id="cf-subject">
+        <option value="">Select a subject...</option>
+        <option>General Enquiry</option>
+        <option>Article Submission</option>
+        <option>Correction Request</option>
+        <option>News Tip</option>
+        <option>Advertising</option>
+        <option>Technical Issue</option>
+        <option>Other</option>
+      </select>
+    </div>
+    <div class="form-group">
+      <label>Message</label>
+      <textarea id="cf-message" placeholder="Write your message here..."></textarea>
+    </div>
+    <button class="btn-submit" onclick="sendMessage()">Send Message</button>
+    <div class="success-msg" id="success-msg">✅ Thank you! Your message has been sent. We will get back to you within 48 hours.</div>
+    <div class="error-msg" id="error-msg">❌ Please fill in all fields before submitting.</div>
+    <p class="form-note">By submitting this form, you agree to our <a href="/privacy-policy.html" style="color:var(--red)">Privacy Policy</a>. We will never share your information with third parties.</p>
+  </div>
+</div>
+
+<div class="footer">
+  <div class="footer-brand">Defence<span class="post">Post</span><span style="width:8px;height:8px;background:var(--red);border-radius:50%;display:inline-block;margin-left:4px"></span></div>
+  <div class="footer-links">
+    <a href="/">Home</a>
+    <a href="/about.html">About Us</a>
+    <a href="/contact.html">Contact</a>
+    <a href="/privacy-policy.html">Privacy Policy</a>
+    <a href="/disclaimer.html">Disclaimer</a>
+  </div>
+  <div class="footer-bottom">© 2026 DefencePost.live — All rights reserved. Independent Defence Journalism from India.</div>
+</div>
+
+<script>
+function sendMessage() {
+  const name = document.getElementById('cf-name').value.trim();
+  const email = document.getElementById('cf-email').value.trim();
+  const subject = document.getElementById('cf-subject').value;
+  const message = document.getElementById('cf-message').value.trim();
+  const success = document.getElementById('success-msg');
+  const error = document.getElementById('error-msg');
+  success.style.display = 'none';
+  error.style.display = 'none';
+  if (!name || !email || !subject || !message) {
+    error.style.display = 'block';
+    return;
+  }
+  // Open email client as fallback
+  const mailtoLink = `mailto:contact@defencepost.live?subject=${encodeURIComponent(subject + ' - ' + name)}&body=${encodeURIComponent('Name: ' + name + '\nEmail: ' + email + '\n\n' + message)}`;
+  window.location.href = mailtoLink;
+  success.style.display = 'block';
+  document.getElementById('cf-name').value = '';
+  document.getElementById('cf-email').value = '';
+  document.getElementById('cf-subject').value = '';
+  document.getElementById('cf-message').value = '';
+}
+</script>
+
+</body>
+</html>
