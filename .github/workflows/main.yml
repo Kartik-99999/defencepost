@@ -26,6 +26,9 @@ jobs:
       - name: Run regression tests
         working-directory: backend
         run: npm test
+      - name: Block high-severity production vulnerabilities
+        working-directory: backend
+        run: npm audit --audit-level=high --omit=dev
       - name: Package backend and frontend
         run: |
           mkdir -p /tmp/defencepost-release/public
