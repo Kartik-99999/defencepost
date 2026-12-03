@@ -33,7 +33,7 @@ function renderArticle(template, a) {
   html = replace(html,/<div id="article-page">/,'<div id="article-page" style="display:block">');
   html = replace(html,/<div class="article-category" id="ap-category"><\/div>/,'<div class="article-category" id="ap-category">'+esc(a.category)+'</div>');
   html = replace(html,/<h1 class="article-heading" id="ap-title"><\/h1>/,'<h1 class="article-heading" id="ap-title">'+esc(a.title)+'</h1>');
-  html = replace(html,/<div class="article-byline" id="ap-byline"><\/div>/,'<div class="article-byline" id="ap-byline">'+esc(a.author)+'</div>');
+  html = replace(html,/<div class="article-byline" id="ap-byline"><\/div>/,'<div class="article-byline" id="ap-byline">'+esc((a.aiGenerated?'AI-assisted · ':'')+(a.author||'DefencePost Desk'))+'</div>');
   html = replace(html,/<div class="article-body" id="ap-body"><\/div>/,'<div class="article-body" id="ap-body">'+plainText(a.content).split(/\n+/).filter(x=>x.trim()).map(x=>'<p>'+esc(x.trim())+'</p>').join('')+'</div>');
   return html;
 }

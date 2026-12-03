@@ -489,7 +489,7 @@ async function openArticle(slug){
     applyArticleSeo(a);
     document.getElementById('ap-category').textContent=a.category;
     document.getElementById('ap-title').textContent=a.title;
-    document.getElementById('ap-byline').textContent=(a.aiGenerated?'AI-assisted · ':'') + 'By '+escapeHtml(a.author)+' | '+formatDate(a.publishedAt||a.createdAt)+' | '+escapeHtml(a.readTime)+' min read | '+a.views+' views';
+    document.getElementById('ap-byline').textContent=(a.aiGenerated?'AI-assisted · ':'') + 'By '+a.author+' | '+formatDate(a.publishedAt||a.createdAt)+' | '+a.readTime+' min read | '+a.views+' views';
     document.getElementById('ap-body').innerHTML=buildTakeawaysHtml(a.keyTakeaways)+SafeRender.sanitizeArticle(a.content)+buildFaqHtml(a.faqs);
     var cover=document.getElementById('ap-cover');
     if(a.coverImage){cover.src=a.coverImage;cover.alt=a.coverImageAlt||a.title||'';cover.style.display='block';}else cover.style.display='none';

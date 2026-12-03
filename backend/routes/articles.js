@@ -3,6 +3,7 @@ const router = express.Router();
 const Article = require('../models/Article');
 const { protect, requireAdmin } = require('../middleware/auth');
 const upload = require('../middleware/upload');
+const { sanitizeContent } = require('../utils/sanitize-content');
 const { articleInput, pagination, literalSearch } = require('../utils/article-input');
 
 // ── PUBLIC ROUTES ──────────────────────────────────────
@@ -61,7 +62,9 @@ router.get('/:slug', async (req, res) => {
       { new: true }
     );
     if (!article) return res.status(404).json({ error: 'Article not found' });
-    res.json({ article });
+    const result = article.toObject();
+    result.content = sanitizeContent(result.content || '');
+    res.json({ article:result });
   } catch (err) {
     res.status(500).json({ error: 'Server error' });
   }

@@ -18,9 +18,13 @@
     "jsonwebtoken": "^9.0.0",
     "mongoose": "^7.3.1",
     "multer": "2.5.0",
+    "sanitize-html": "2.18.2",
     "slugify": "^1.6.6"
   },
   "devDependencies": {
     "nodemon": "^3.0.1"
+  },
+  "overrides": {
+    "qs": "6.16.2"
   }
 }

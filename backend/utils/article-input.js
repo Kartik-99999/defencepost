@@ -1,6 +1,9 @@
+const { sanitizeContent } = require('./sanitize-content');
 const fields = ['title','excerpt','content','category','author','coverImage','tags','status','featured','metaTitle','metaDescription','focusKeyword','keywords','coverImageAlt','keyTakeaways','faqs','seoScore','geoScore','aiSummary','sourceEvidence','aiGenerated'];
 function articleInput(body) {
-  return Object.fromEntries(fields.filter(k => Object.prototype.hasOwnProperty.call(body || {}, k)).map(k => [k, body[k]]));
+  const result = Object.fromEntries(fields.filter(k => Object.prototype.hasOwnProperty.call(body || {}, k)).map(k => [k, body[k]]));
+  if (Object.prototype.hasOwnProperty.call(result,'content')) result.content = sanitizeContent(result.content);
+  return result;
 }
 function pagination(query, defaultLimit) {
   const parse = (v, fallback, max) => {

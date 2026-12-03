@@ -29,6 +29,6 @@ jobs:
         run: python -m compileall -q automation
       - name: Check inline JavaScript
         run: node scripts/check-inline-js.js
-      - name: Dependency audit (high severity)
+      - name: Dependency audit (moderate or higher)
         working-directory: backend
-        run: npm audit --audit-level=high --omit=dev
+        run: npm audit --audit-level=moderate --omit=dev

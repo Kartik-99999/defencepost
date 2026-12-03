@@ -102,3 +102,5 @@ See the individual READMEs inside [`automation/articles/`](./automation/articles
 - Backups export full articles, including drafts, through an authenticated endpoint. Set ADMIN_EMAIL, ADMIN_PASSWORD, GOOGLE_SERVICE_ACCOUNT_JSON and GDRIVE_FOLDER_ID; this is a content backup, not a complete MongoDB snapshot.
 - AI drafts retain original source references, not independently verified claims. Images must be reviewed and licensed manually. Do not publish before fact-checking.
 - Live sitemap checks replace the unsupported Indexing API. Submit sitemap URLs via Search Console; a successful check does not guarantee indexing.
+
+- The backend and reader sanitize article HTML at separate boundaries; new article writes reject oversized or non-string content. Production dependency audit blocks moderate or higher known vulnerabilities.
