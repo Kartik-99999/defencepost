@@ -8,6 +8,7 @@ Never lose your content!
 import os
 import sys
 import json
+from html import escape
 import logging
 import requests
 import time
@@ -24,6 +25,8 @@ log = logging.getLogger(__name__)
 BACKEND_URL   = (os.environ.get('BACKEND_URL') or 'https://defencepost-api.azurewebsites.net/api').strip().rstrip('/')
 GDRIVE_FOLDER = os.environ.get('GDRIVE_FOLDER_ID', '')  # Google Drive folder ID
 SERVICE_JSON  = os.environ.get('GOOGLE_SERVICE_ACCOUNT_JSON', '')
+ADMIN_EMAIL = os.environ.get('ADMIN_EMAIL', '')
+ADMIN_PASSWORD = os.environ.get('ADMIN_PASSWORD', '')
 
 
 def main():
@@ -32,6 +35,9 @@ def main():
     log.info(f"  {datetime.now(timezone.utc).strftime('%d %B %Y — %H:%M UTC')}")
     log.info("=" * 60)
 
+    if not ADMIN_EMAIL or not ADMIN_PASSWORD or not GDRIVE_FOLDER:
+        log.error('ADMIN_EMAIL, ADMIN_PASSWORD and GDRIVE_FOLDER_ID are required')
+        sys.exit(1)
     if not SERVICE_JSON:
         log.error("GOOGLE_SERVICE_ACCOUNT_JSON not set. Exiting.")
         sys.exit(1)
@@ -82,40 +88,39 @@ def main():
     log.info(f"  Articles backed up: {len(articles)}")
     log.info(f"  JSON backup: {'✅' if json_success else '❌'}")
     log.info(f"  HTML backup: {'✅' if html_success else '❌'}")
+    if not (json_success and html_success):
+        raise RuntimeError("One or more Drive uploads failed")
     log.info(f"  Date: {date_str}")
     log.info("=" * 60)
 
 
 def fetch_all_articles() -> list:
-    """Fetch all published articles from backend"""
-    all_articles = []
+    login = requests.post(f"{BACKEND_URL}/auth/login", json={'email': ADMIN_EMAIL, 'password': ADMIN_PASSWORD}, timeout=60)
+    login.raise_for_status()
+    token = login.json()['token']
+    articles = []
     page = 1
-
+    expected = None
     while True:
-        try:
-            url = f"{BACKEND_URL}/articles?page={page}&limit=50"
-            response = requests.get(url, timeout=60)
-
-            if response.status_code == 200:
-                data = response.json()
-                articles = data.get('articles', [])
-                if not articles:
-                    break
-                all_articles.extend(articles)
-                log.info(f"  Page {page}: {len(articles)} articles")
-                if page >= data.get('pages', 1):
-                    break
-                page += 1
-                time.sleep(0.5)
-            else:
-                log.error(f"Backend error: {response.status_code}")
-                break
-
-        except Exception as e:
-            log.error(f"Fetch error: {e}")
+        response = requests.get(f"{BACKEND_URL}/articles/admin/export?page={page}&limit=20", headers={'Authorization': f'Bearer {token}'}, timeout=60)
+        response.raise_for_status()
+        data = response.json()
+        if expected is None:
+            expected = data['total']
+        if data['total'] != expected:
+            raise RuntimeError('Article count changed during backup; retry')
+        batch = data['articles']
+        if any('content' not in article for article in batch):
+            raise RuntimeError('Export omitted article content')
+        articles.extend(batch)
+        if page >= data['pages']:
             break
-
-    return all_articles
+        if not batch:
+            raise RuntimeError('Incomplete export')
+        page += 1
+    if len(articles) != expected or len({a['_id'] for a in articles}) != expected:
+        raise RuntimeError('Backup article count mismatch')
+    return articles
 
 
 def create_backup_files(articles: list) -> tuple:
@@ -141,19 +146,19 @@ def create_backup_files(articles: list) -> tuple:
         <div class="article">
             <div class="article-header">
                 <span class="num">#{i}</span>
-                <h2>{article.get('title', 'Untitled')}</h2>
+                <h2>{escape(str(article.get('title', 'Untitled')))}</h2>
                 <div class="meta">
-                    <span class="category">{article.get('category', '')}</span>
-                    <span>By {article.get('author', '')}</span>
-                    <span>{article.get('createdAt', '')[:10]}</span>
-                    <span>{article.get('readTime', '')} min read</span>
+                    <span class="category">{escape(str(article.get('category', '')))}</span>
+                    <span>By {escape(str(article.get('author', '')))}</span>
+                    <span>{escape(str(article.get('createdAt', ''))[:10])}</span>
+                    <span>{escape(str(article.get('readTime', '')))} min read</span>
                 </div>
             </div>
             <div class="tags">
-                {''.join(f'<span class="tag">{t}</span>' for t in (article.get('tags') or []))}
+                {''.join(f'<span class="tag">{escape(str(t))}</span>' for t in (article.get('tags') or []))}
             </div>
-            <div class="excerpt">{article.get('excerpt', '')}</div>
-            <div class="content">{article.get('content', '')}</div>
+            <div class="excerpt">{escape(str(article.get('excerpt', '')))}</div>
+            <div class="content">{escape(str(article.get('content', '')))}</div>
             <hr>
         </div>"""
 

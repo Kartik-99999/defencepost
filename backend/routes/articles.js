@@ -91,6 +91,17 @@ router.get('/admin/all', protect, requireAdmin, async (req, res) => {
   }
 });
 
+// Authenticated full-content export includes drafts, without changing view counts.
+router.get('/admin/export', protect, requireAdmin, async (req,res,next) => {
+  try {
+    const paging = pagination(req.query, 20);
+    if (!paging) return res.status(400).json({error:'Invalid pagination'});
+    const total = await Article.countDocuments();
+    const articles = await Article.find().sort({_id:1}).skip((paging.page-1)*paging.limit).limit(paging.limit).lean();
+    res.set('Cache-Control','no-store').json({articles,total,pages:Math.ceil(total/paging.limit)});
+  } catch(err) { next(err); }
+});
+
 // GET /api/articles/admin/:id — get single article by ID (for editing)
 router.get('/admin/:id', protect, requireAdmin, async (req, res) => {
   try {
@@ -108,7 +119,7 @@ router.post('/', protect, requireAdmin, async (req, res) => {
     const article = await Article.create(articleInput(req.body));
     res.status(201).json({ article });
   } catch (err) {
-    res.status(400).json({ error: err.message });
+    res.status(err.code === 11000 ? 409 : 400).json({ error: err.code === 11000 ? 'Duplicate article' : 'Invalid article data' });
   }
 });
 
@@ -121,7 +132,7 @@ router.put('/:id', protect, requireAdmin, async (req, res) => {
     await article.save();
     res.json({ article });
   } catch (err) {
-    res.status(400).json({ error: err.message });
+    res.status(err.code === 11000 ? 409 : 400).json({ error: err.code === 11000 ? 'Duplicate article' : 'Invalid article data' });
   }
 });
 

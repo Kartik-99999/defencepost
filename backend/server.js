@@ -3,6 +3,7 @@ const express = require('express');
 const mongoose = require('mongoose');
 const cors = require('cors');
 const path = require('path');
+const fs = require('node:fs');
 const rateLimit = require('express-rate-limit');
 
 const app = express();
@@ -47,7 +48,8 @@ app.use(express.urlencoded({ extended: true }));
 
 // ── STATIC FILES ───────────────────────────────────────
 app.use('/uploads', express.static(path.join(__dirname, 'uploads')));
-app.use(express.static(path.join(__dirname, '../frontend/public')));
+const publicDir = fs.existsSync(path.join(__dirname, 'public')) ? path.join(__dirname, 'public') : path.join(__dirname, '../frontend/public');
+app.use(express.static(publicDir, {index:false}));
 
 // ── API ROUTES ─────────────────────────────────────────
 app.use('/api/auth', require('./routes/auth'));
@@ -55,14 +57,18 @@ app.use('/api/articles', require('./routes/articles'));
 app.use('/api/newsletter', require('./routes/newsletter'));
 
 // ── HEALTH CHECK ───────────────────────────────────────
-app.get('/api/health', (req, res) => res.json({ status: 'ok', site: 'DefencePost.live' }));
+app.get('/api/health', (req, res) => {
+  const ready = mongoose.connection.readyState === 1;
+  res.status(ready ? 200 : 503).json({ status: ready ? 'ok' : 'unavailable', database: ready ? 'connected' : 'unavailable', site: 'DefencePost.live' });
+});
+app.use('/api', (req,res) => res.status(404).json({error:'Not found'}));
 
 // ── SERVE FRONTEND ─────────────────────────────────────
 app.get('/admin/*', (req, res) => {
-  res.sendFile(path.join(__dirname, '../frontend/public/admin/index.html'));
+  res.sendFile(path.join(publicDir, 'admin/index.html'));
 });
 app.get('*', (req, res) => {
-  res.sendFile(path.join(__dirname, '../frontend/public/index.html'));
+  res.sendFile(path.join(publicDir, 'index.html'));
 });
 
 // ── ERROR HANDLER ──────────────────────────────────────
@@ -72,6 +78,10 @@ app.use((err, req, res, next) => {
 });
 
 // ── DATABASE & START ───────────────────────────────────
+if (require.main === module) {
+if (!process.env.MONGODB_URI || !process.env.JWT_SECRET || process.env.JWT_SECRET === 'REPLACE_WITH_A_RANDOM_SECRET') {
+  console.error('Required database or JWT configuration is missing'); process.exit(1);
+}
 mongoose.connect(process.env.MONGODB_URI)
   .then(() => {
     console.log('✅ MongoDB connected');
@@ -82,3 +92,6 @@ mongoose.connect(process.env.MONGODB_URI)
     console.error('❌ MongoDB connection failed:', err.message);
     process.exit(1);
   });
+
+}
+module.exports = app;

@@ -42,6 +42,7 @@ const articleSchema = new mongoose.Schema({
     enum: ['draft', 'published'],
     default: 'draft'
   },
+  publishedAt: { type: Date, default: null },
   featured: {
     type: Boolean,
     default: false
@@ -76,7 +77,7 @@ const articleSchema = new mongoose.Schema({
 // Auto-generate slug from title
 articleSchema.pre('save', async function(next) {
   if (this.isNew || !this.slug) {
-    let base = slugify(this.title, { lower: true, strict: true });
+    let base = slugify(this.title, { lower: true, strict: true }) || String(this._id);
     let slug = base;
     let count = 1;
     while (await mongoose.model('Article').findOne({ slug, _id: { $ne: this._id } })) {
@@ -84,6 +85,7 @@ articleSchema.pre('save', async function(next) {
     }
     this.slug = slug;
   }
+  if (this.status === 'published' && !this.publishedAt) this.publishedAt = this.isNew || this.isModified('status') ? new Date() : (this.createdAt || new Date());
   // Auto-calculate read time (avg 200 words/min)
   if (this.isModified('content')) {
     const words = this.content.replace(/<[^>]+>/g, '').split(/\s+/).length;
@@ -91,5 +93,9 @@ articleSchema.pre('save', async function(next) {
   }
   next();
 });
+
+articleSchema.index({ status: 1, createdAt: -1 });
+articleSchema.index({ status: 1, category: 1, createdAt: -1 });
+articleSchema.index({ status: 1, publishedAt: -1 });
 
 module.exports = mongoose.model('Article', articleSchema);

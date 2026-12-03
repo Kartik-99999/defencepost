@@ -9,9 +9,10 @@ const protect = async (req, res, next) => {
     }
     if (!token) return res.status(401).json({ error: 'Not authenticated' });
 
-    const decoded = jwt.verify(token, process.env.JWT_SECRET);
+    const decoded = jwt.verify(token, process.env.JWT_SECRET, { algorithms: ['HS256'] });
     req.user = await User.findById(decoded.id).select('-password');
     if (!req.user) return res.status(401).json({ error: 'User not found' });
+    if (decoded.ver !== (req.user.tokenVersion || 0)) return res.status(401).json({ error: 'Session expired' });
     next();
   } catch (err) {
     res.status(401).json({ error: 'Invalid token' });

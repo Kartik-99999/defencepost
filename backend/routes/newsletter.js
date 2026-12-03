@@ -1,6 +1,10 @@
 const express = require('express');
 const router = express.Router();
 const Subscriber = require('../models/Subscriber');
+const Article = require('../models/Article');
+const mongoose = require('mongoose');
+const validEmail = v => typeof v === 'string' && v.length <= 254 && /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(v.trim());
+const validText = (v,max) => typeof v === 'string' && v.trim().length > 0 && v.length <= max;
 const Comment = require('../models/Comment');
 const { protect, requireAdmin } = require('../middleware/auth');
 
@@ -10,10 +14,10 @@ const { protect, requireAdmin } = require('../middleware/auth');
 router.post('/subscribe', async (req, res) => {
   try {
     const { name, email } = req.body;
-    if (!name || !email) return res.status(400).json({ error: 'Name and email required' });
-    const existing = await Subscriber.findOne({ email });
+    if (!validText(name,100) || !validEmail(email)) return res.status(400).json({ error: 'Name and email required' });
+    const existing = await Subscriber.findOne({ email:email.trim().toLowerCase() });
     if (existing) return res.status(400).json({ error: 'Already subscribed' });
-    await Subscriber.create({ name, email });
+    await Subscriber.create({ name:name.trim(), email:email.trim().toLowerCase() });
     res.status(201).json({ message: 'Subscribed successfully! Welcome to DefencePost.' });
   } catch (err) {
     res.status(500).json({ error: 'Server error' });
@@ -36,10 +40,11 @@ router.get('/subscribers', protect, requireAdmin, async (req, res) => {
 router.post('/comment', async (req, res) => {
   try {
     const { articleId, name, email, content } = req.body;
-    if (!articleId || !name || !email || !content) {
+    if (typeof articleId !== 'string' || !mongoose.isValidObjectId(articleId) || !validText(name,100) || !validEmail(email) || !validText(content,1000)) {
       return res.status(400).json({ error: 'All fields required' });
     }
-    const comment = await Comment.create({ article: articleId, name, email, content });
+    if (!await Article.exists({_id:articleId,status:'published'})) return res.status(404).json({error:'Article not found'});
+    const comment = await Comment.create({ article:articleId, name:name.trim(), email:email.trim().toLowerCase(), content:content.trim() });
     res.status(201).json({ message: 'Comment submitted. Pending approval.', comment: { _id: comment._id } });
   } catch (err) {
     res.status(500).json({ error: 'Server error' });
@@ -49,6 +54,7 @@ router.post('/comment', async (req, res) => {
 // GET /api/newsletter/comments/:articleId — approved comments for article
 router.get('/comments/:articleId', async (req, res) => {
   try {
+    if (!mongoose.isValidObjectId(req.params.articleId)) return res.status(400).json({error:'Invalid article ID'});
     const comments = await Comment.find({ article: req.params.articleId, approved: true }).select('_id name content createdAt').sort({ createdAt: -1 });
     res.json({ comments });
   } catch (err) {

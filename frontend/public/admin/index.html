@@ -373,7 +373,8 @@ Example HTML:
 
 <script>
 const API = 'https://defencepost-api.azurewebsites.net/api';
-let TOKEN = localStorage.getItem('dp_token') || '';
+localStorage.removeItem('dp_token');
+let TOKEN = sessionStorage.getItem('dp_token') || '';
 let currentFilter = 'all';
 
 // ── AUTH ──────────────────────────────────────────────
@@ -391,7 +392,7 @@ async function doLogin() {
     const d = await r.json();
     if (!r.ok) { err.style.display = 'block'; err.textContent = d.error; return; }
     TOKEN = d.token;
-    localStorage.setItem('dp_token', TOKEN);
+    sessionStorage.setItem('dp_token', TOKEN);
     document.getElementById('admin-name').textContent = d.user.name;
     document.getElementById('login-screen').style.display = 'none';
     document.getElementById('admin-app').style.display = 'block';
@@ -400,7 +401,7 @@ async function doLogin() {
 }
 
 function doLogout() {
-  localStorage.removeItem('dp_token');
+  sessionStorage.removeItem('dp_token');
   TOKEN = '';
   document.getElementById('login-screen').style.display = 'flex';
   document.getElementById('admin-app').style.display = 'none';
