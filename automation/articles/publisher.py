@@ -92,7 +92,7 @@ def publish_article(
         'category':   article.get('category', 'Military'),
         'tags':       article.get('tags', []),
         'coverImage': article.get('coverImage', ''),
-        'status':     article.get('status', 'published'),
+        'status':     'draft',  # AI content requires editorial review before publication
         'featured':   article.get('featured', False),
         'readTime':   article.get('readTime', 5),
         # ── Advanced SEO fields ──────────────────────────────

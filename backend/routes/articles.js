@@ -1,23 +1,28 @@
 const express = require('express');
 const router = express.Router();
 const Article = require('../models/Article');
-const { protect } = require('../middleware/auth');
+const { protect, requireAdmin } = require('../middleware/auth');
 const upload = require('../middleware/upload');
+const { articleInput, pagination, literalSearch } = require('../utils/article-input');
 
 // ── PUBLIC ROUTES ──────────────────────────────────────
 
 // GET /api/articles — list published articles
 router.get('/', async (req, res) => {
   try {
-    const { category, search, page = 1, limit = 10, featured } = req.query;
+    const { category, search, featured } = req.query;
+    const paging = pagination(req.query, 10);
+    if (!paging || (category !== undefined && typeof category !== 'string') || (search !== undefined && literalSearch(search) === null)) return res.status(400).json({ error: 'Invalid query parameters' });
+    const { page, limit } = paging;
+    const term = search ? literalSearch(search) : '';
     const query = { status: 'published' };
 
     if (category) query.category = category;
     if (featured === 'true') query.featured = true;
-    if (search) query.$or = [
-      { title: { $regex: search, $options: 'i' } },
-      { excerpt: { $regex: search, $options: 'i' } },
-      { tags: { $in: [new RegExp(search, 'i')] } }
+    if (term) query.$or = [
+      { title: { $regex: term, $options: 'i' } },
+      { excerpt: { $regex: term, $options: 'i' } },
+      { tags: { $in: [new RegExp(term, 'i')] } }
     ];
 
     const total = await Article.countDocuments(query);
@@ -29,7 +34,7 @@ router.get('/', async (req, res) => {
 
     res.json({ articles, total, page: Number(page), pages: Math.ceil(total / limit) });
   } catch (err) {
-    res.status(500).json({ error: err.message });
+    res.status(500).json({ error: 'Server error' });
   }
 });
 
@@ -43,7 +48,7 @@ router.get('/stats', async (req, res) => {
     ]);
     res.json({ articles: total, pressReleases, views: totalViews[0]?.total || 0 });
   } catch (err) {
-    res.status(500).json({ error: err.message });
+    res.status(500).json({ error: 'Server error' });
   }
 });
 
@@ -58,18 +63,22 @@ router.get('/:slug', async (req, res) => {
     if (!article) return res.status(404).json({ error: 'Article not found' });
     res.json({ article });
   } catch (err) {
-    res.status(500).json({ error: err.message });
+    res.status(500).json({ error: 'Server error' });
   }
 });
 
 // ── ADMIN ROUTES (protected) ────────────────────────────
 
 // GET /api/articles/admin/all — all articles including drafts
-router.get('/admin/all', protect, async (req, res) => {
+router.get('/admin/all', protect, requireAdmin, async (req, res) => {
   try {
-    const { status, page = 1, limit = 20 } = req.query;
+    const { status, search } = req.query;
+    const paging = pagination(req.query, 20);
+    if (!paging || (status !== undefined && !['draft','published'].includes(status)) || (search !== undefined && literalSearch(search) === null)) return res.status(400).json({ error: 'Invalid query parameters' });
+    const { page, limit } = paging;
     const query = {};
     if (status) query.status = status;
+    if (search) query.title = { $regex: literalSearch(search), $options: 'i' };
     const total = await Article.countDocuments(query);
     const articles = await Article.find(query)
       .sort({ createdAt: -1 })
@@ -78,25 +87,25 @@ router.get('/admin/all', protect, async (req, res) => {
       .select('-content');
     res.json({ articles, total });
   } catch (err) {
-    res.status(500).json({ error: err.message });
+    res.status(500).json({ error: 'Server error' });
   }
 });
 
 // GET /api/articles/admin/:id — get single article by ID (for editing)
-router.get('/admin/:id', protect, async (req, res) => {
+router.get('/admin/:id', protect, requireAdmin, async (req, res) => {
   try {
     const article = await Article.findById(req.params.id);
     if (!article) return res.status(404).json({ error: 'Not found' });
     res.json({ article });
   } catch (err) {
-    res.status(500).json({ error: err.message });
+    res.status(500).json({ error: 'Server error' });
   }
 });
 
 // POST /api/articles — create article
-router.post('/', protect, async (req, res) => {
+router.post('/', protect, requireAdmin, async (req, res) => {
   try {
-    const article = await Article.create(req.body);
+    const article = await Article.create(articleInput(req.body));
     res.status(201).json({ article });
   } catch (err) {
     res.status(400).json({ error: err.message });
@@ -104,10 +113,12 @@ router.post('/', protect, async (req, res) => {
 });
 
 // PUT /api/articles/:id — update article
-router.put('/:id', protect, async (req, res) => {
+router.put('/:id', protect, requireAdmin, async (req, res) => {
   try {
-    const article = await Article.findByIdAndUpdate(req.params.id, req.body, { new: true, runValidators: true });
+    const article = await Article.findById(req.params.id);
     if (!article) return res.status(404).json({ error: 'Not found' });
+    article.set(articleInput(req.body));
+    await article.save();
     res.json({ article });
   } catch (err) {
     res.status(400).json({ error: err.message });
@@ -115,17 +126,17 @@ router.put('/:id', protect, async (req, res) => {
 });
 
 // DELETE /api/articles/:id
-router.delete('/:id', protect, async (req, res) => {
+router.delete('/:id', protect, requireAdmin, async (req, res) => {
   try {
     await Article.findByIdAndDelete(req.params.id);
     res.json({ message: 'Article deleted' });
   } catch (err) {
-    res.status(500).json({ error: err.message });
+    res.status(500).json({ error: 'Server error' });
   }
 });
 
 // POST /api/articles/upload-image
-router.post('/upload-image', protect, upload.single('image'), (req, res) => {
+router.post('/upload-image', protect, requireAdmin, upload.single('image'), (req, res) => {
   if (!req.file) return res.status(400).json({ error: 'No file uploaded' });
   res.json({ url: `/uploads/${req.file.filename}` });
 });

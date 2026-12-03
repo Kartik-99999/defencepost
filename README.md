@@ -85,3 +85,11 @@ npx serve .   # or: python3 -m http.server 3000
 
 ### Automations
 See the individual READMEs inside [`automation/articles/`](./automation/articles/README.md), [`automation/search-indexer/`](./automation/search-indexer/README.md), and [`automation/extras/`](./automation/extras/README.md).
+
+## Security and operational notes
+
+- Rotate any previously committed credentials in the actual database, hosting and GitHub secret settings; deleting a value from a file does not remove it from Git history. Never commit real credentials.
+- Provision an administrator offline: set `MONGODB_URI`, `ADMIN_EMAIL` and a strong `ADMIN_PASSWORD` in a private environment, then run `cd backend && npm run provision-admin`. The public setup route is disabled. Administrative routes require the admin role.
+- AI-generated articles are saved as drafts; review the evidence, image license and content before publishing through the admin panel.
+- The old Google Indexing API workflow is disabled at the script entrypoint because it does not support ordinary news URLs. Use Search Console sitemaps instead. Sitemap generation is separate from deployment; configure Vercel-compatible publication before treating a generated artifact as live.
+- Run the security helper regression tests from the repository checkout: `cd backend && npm test`.

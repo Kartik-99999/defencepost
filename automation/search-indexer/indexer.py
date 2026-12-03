@@ -49,72 +49,9 @@ INDEX_ALL         = os.environ.get('INDEX_ALL', '').strip().lower() in ('1', 'tr
 INDEXING_API_URL = "https://indexing.googleapis.com/v3/urlNotifications:publish"
 
 def main():
-    log.info("=" * 60)
-    log.info("  DefencePost.in — Google Search Console Auto-Indexer")
-    log.info(f"  {datetime.now().strftime('%d %B %Y — %H:%M UTC')}")
-    log.info("=" * 60)
-
-    # Validate config
-    if not GOOGLE_KEY_JSON:
-        log.error("GOOGLE_SERVICE_ACCOUNT_JSON not set. Exiting.")
-        log.error("See README for how to get Google Service Account credentials")
-        sys.exit(1)
-
-    if not BACKEND_URL.startswith(('http://', 'https://')):
-        log.error(f"BACKEND_URL is invalid or empty: '{BACKEND_URL}'")
-        log.error("Set the BACKEND_URL secret: repo Settings → Secrets and variables → Actions")
-        sys.exit(1)
-
-    log.info(f"Backend: {BACKEND_URL}")
-    log.info(f"Site:    {SITE_URL}")
-
-    # Step 1: Get all published article slugs from backend
-    log.info("\n[STEP 1] Fetching published articles from DefencePost backend...")
-    articles = fetch_all_articles()
-
-    if not articles:
-        log.warning("No articles found. Exiting.")
-        sys.exit(0)
-
-    log.info(f"Found {len(articles)} published articles")
-
-    # Step 2: Build full URLs
-    recent = 0 if INDEX_ALL else INDEX_RECENT_DAYS
-    if INDEX_ALL:
-        log.info("INDEX_ALL set — submitting every URL (full backfill).")
-    else:
-        log.info(f"Submitting articles updated in the last {recent} day(s) + evergreen pages.")
-    urls = build_urls(articles, recent_days=recent, include_evergreen=True)
-    log.info(f"Built {len(urls)} URLs to index")
-
-    # Step 3: Get Google OAuth token
-    log.info("\n[STEP 2] Authenticating with Google Indexing API...")
-    token = get_google_token(GOOGLE_KEY_JSON)
-    if not token:
-        log.error("Failed to get Google auth token. Exiting.")
-        sys.exit(1)
-    log.info("Google authentication successful")
-
-    # Step 4: Submit URLs to Google for indexing
-    log.info(f"\n[STEP 3] Submitting {len(urls)} URLs to Google Search Console...")
-    results = submit_urls(urls, token)
-
-    # Summary
-    success = sum(1 for r in results if r['success'])
-    failed  = len(results) - success
-
-    log.info("\n" + "=" * 60)
-    log.info(f"  INDEXING COMPLETE")
-    log.info(f"  ✅ Successfully submitted: {success}/{len(urls)}")
-    log.info(f"  ❌ Failed:                 {failed}/{len(urls)}")
-    log.info("=" * 60)
-
-    # Log results
-    for r in results:
-        status = "✅" if r['success'] else "❌"
-        log.info(f"  {status} {r['url']}")
-        if not r['success']:
-            log.info(f"     Error: {r.get('error', 'Unknown')}")
+    # Google Indexing API does not support ordinary news articles.
+    log.error("Legacy Indexing API disabled for news URLs. Submit a valid sitemap in Search Console instead.")
+    sys.exit(1)
 
 
 def fetch_all_articles() -> list:

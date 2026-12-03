@@ -22,23 +22,12 @@ router.post('/login', async (req, res) => {
       user: { id: user._id, name: user.name, email: user.email, role: user.role }
     });
   } catch (err) {
-    res.status(500).json({ error: err.message });
+    res.status(500).json({ error: 'Server error' });
   }
 });
 
-// POST /api/auth/setup  — create first admin (only if no users exist)
-router.post('/setup', async (req, res) => {
-  try {
-    const count = await User.countDocuments();
-    if (count > 0) return res.status(403).json({ error: 'Admin already exists' });
-
-    const { name, email, password } = req.body;
-    const user = await User.create({ name, email, password, role: 'admin' });
-    res.status(201).json({ message: 'Admin created', token: signToken(user._id) });
-  } catch (err) {
-    res.status(500).json({ error: err.message });
-  }
-});
+// Initial administrator provisioning is offline only.
+router.post('/setup', (req, res) => res.status(410).json({ error: 'Use the administrator provisioning CLI' }));
 
 // GET /api/auth/me
 router.get('/me', protect, (req, res) => {
@@ -57,7 +46,7 @@ router.post('/change-password', protect, async (req, res) => {
     await user.save();
     res.json({ message: 'Password updated' });
   } catch (err) {
-    res.status(500).json({ error: err.message });
+    res.status(500).json({ error: 'Server error' });
   }
 });
 

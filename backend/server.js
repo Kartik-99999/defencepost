@@ -6,6 +6,8 @@ const path = require('path');
 const rateLimit = require('express-rate-limit');
 
 const app = express();
+app.disable('x-powered-by');
+app.use((req, res, next) => { res.setHeader('X-Content-Type-Options', 'nosniff'); next(); });
 
 // 1. Tell Express to trust the proxy (Render) so rate limiting works correctly
 app.set('trust proxy', 1);
@@ -66,7 +68,7 @@ app.get('*', (req, res) => {
 // ── ERROR HANDLER ──────────────────────────────────────
 app.use((err, req, res, next) => {
   console.error(err.stack);
-  res.status(err.status || 500).json({ error: err.message || 'Server error' });
+  res.status(err.status || 500).json({ error: (err.status && err.status < 500) ? err.message : 'Server error' });
 });
 
 // ── DATABASE & START ───────────────────────────────────

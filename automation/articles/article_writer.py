@@ -92,7 +92,7 @@ Respond ONLY in this exact JSON format:
   "tags": ["tag1", "tag2", "tag3", "tag4", "tag5"],
   "readTime": 7,
   "category": "{category}",
-  "status": "published",
+  "status": "draft",
   "featured": false
 }}"""
 
@@ -174,7 +174,7 @@ def write_article(topic: dict, gemini_api_key: str) -> dict | None:
 
         # Add defaults
         article.setdefault('author', 'Kartik Bhardwaj')
-        article.setdefault('status', 'published')
+        article['status'] = 'draft'
         article.setdefault('featured', False)
 
         # SEO field defaults (seo_optimizer.optimize() fills any gaps later)

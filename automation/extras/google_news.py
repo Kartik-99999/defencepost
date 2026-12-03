@@ -24,8 +24,8 @@ logging.basicConfig(
 log = logging.getLogger(__name__)
 
 # ── CONFIG ─────────────────────────────────────────────────────
-BACKEND_URL    = os.environ.get('BACKEND_URL', 'https://defencepost-backend-4attn.onrender.com/api')
-SITE_URL       = os.environ.get('SITE_URL', 'https://defencepost.live')
+BACKEND_URL    = (os.environ.get('BACKEND_URL') or 'https://defencepost-api.azurewebsites.net/api').strip().rstrip('/')
+SITE_URL       = (os.environ.get('SITE_URL') or 'https://www.defencepost.live').strip().rstrip('/')
 NETLIFY_TOKEN  = os.environ.get('NETLIFY_TOKEN', '')
 NETLIFY_SITE   = os.environ.get('NETLIFY_SITE_ID', '')  # Your Netlify site ID
 
@@ -105,10 +105,10 @@ def fetch_all_articles() -> list:
                 page += 1
                 time.sleep(0.3)
             else:
-                break
+                response.raise_for_status()
+                raise RuntimeError('Unexpected backend response')
         except Exception as e:
-            log.error(f"Fetch error: {e}")
-            break
+            raise RuntimeError('Unable to fetch complete article list') from e
 
     return all_articles
 

@@ -75,7 +75,7 @@ const articleSchema = new mongoose.Schema({
 
 // Auto-generate slug from title
 articleSchema.pre('save', async function(next) {
-  if (this.isModified('title')) {
+  if (this.isNew || !this.slug) {
     let base = slugify(this.title, { lower: true, strict: true });
     let slug = base;
     let count = 1;

@@ -23,8 +23,8 @@ logging.basicConfig(
 log = logging.getLogger(__name__)
 
 # ── CONFIG ─────────────────────────────────────────────────────
-BACKEND_URL       = os.environ.get('BACKEND_URL', 'https://defencepost-backend-4attn.onrender.com/api')
-SITE_URL          = os.environ.get('SITE_URL', 'https://defencepost.live')
+BACKEND_URL       = (os.environ.get('BACKEND_URL') or 'https://defencepost-api.azurewebsites.net/api').strip().rstrip('/')
+SITE_URL          = (os.environ.get('SITE_URL') or 'https://www.defencepost.live').strip().rstrip('/')
 TELEGRAM_BOT_TOKEN = os.environ.get('TELEGRAM_BOT_TOKEN', '')
 TELEGRAM_CHANNEL  = os.environ.get('TELEGRAM_CHANNEL_ID', '')  # e.g. @DefencePostIN
 TWITTER_API_KEY   = os.environ.get('TWITTER_API_KEY', '')
@@ -92,7 +92,8 @@ def fetch_new_articles(hours_back: int = 25) -> list:
 
         if response.status_code != 200:
             log.error(f"Backend error: {response.status_code}")
-            return []
+            response.raise_for_status()
+            raise RuntimeError('Unexpected backend response')
 
         data = response.json()
         articles = data.get('articles', [])
@@ -116,8 +117,7 @@ def fetch_new_articles(hours_back: int = 25) -> list:
         return new_articles
 
     except Exception as e:
-        log.error(f"Fetch error: {e}")
-        return []
+        raise RuntimeError('Unable to fetch articles') from e
 
 
 def format_telegram_message(article: dict) -> str:

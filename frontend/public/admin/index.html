@@ -117,7 +117,8 @@
     .empty-state .icon{font-size:48px;margin-bottom:12px}
     .empty-state p{font-size:14px}
   </style>
-  <script>
+  <script src="/safe-render.js"></script>
+<script>
     window.si = window.si || function () { (window.siq = window.siq || []).push(arguments); };
   </script>
   <script defer src="/_vercel/speed-insights/script.js"></script>
@@ -446,9 +447,9 @@ async function loadDashboard() {
     const tbody = document.getElementById('dash-articles-tbody');
     tbody.innerHTML = (all.articles || []).slice(0, 8).map(a => `
       <tr>
-        <td style="max-width:300px;font-weight:500">${a.title}</td>
-        <td><span class="badge badge-cat">${a.category}</span></td>
-        <td><span class="badge badge-${a.status}">${a.status}</span></td>
+        <td style="max-width:300px;font-weight:500">${SafeRender.escapeHtml(a.title)}</td>
+        <td><span class="badge badge-cat">${SafeRender.escapeHtml(a.category)}</span></td>
+        <td><span class="badge badge-${SafeRender.escapeHtml(a.status)}">${SafeRender.escapeHtml(a.status)}</span></td>
         <td style="color:var(--muted);font-size:12px">${new Date(a.createdAt).toLocaleDateString()}</td>
         <td>
           <button class="btn btn-ghost" style="font-size:11px;padding:4px 10px" onclick="editArticle('${a._id}')">Edit</button>
@@ -467,11 +468,11 @@ async function loadArticles(filter = currentFilter, search = '') {
   const tbody = document.getElementById('articles-tbody');
   tbody.innerHTML = (d.articles || []).map(a => `
     <tr>
-      <td style="max-width:280px;font-weight:500">${a.title}</td>
-      <td><span class="badge badge-cat">${a.category}</span></td>
-      <td style="font-size:12px;color:var(--muted)">${a.author}</td>
-      <td><span class="badge badge-${a.status}">${a.status}</span></td>
-      <td style="font-size:12px;color:var(--muted)">${a.views}</td>
+      <td style="max-width:280px;font-weight:500">${SafeRender.escapeHtml(a.title)}</td>
+      <td><span class="badge badge-cat">${SafeRender.escapeHtml(a.category)}</span></td>
+      <td style="font-size:12px;color:var(--muted)">${SafeRender.escapeHtml(a.author)}</td>
+      <td><span class="badge badge-${SafeRender.escapeHtml(a.status)}">${SafeRender.escapeHtml(a.status)}</span></td>
+      <td style="font-size:12px;color:var(--muted)">${SafeRender.escapeHtml(a.views)}</td>
       <td style="font-size:12px;color:var(--muted)">${new Date(a.createdAt).toLocaleDateString()}</td>
       <td style="display:flex;gap:6px;flex-wrap:wrap">
         <button class="btn btn-ghost" style="font-size:11px;padding:4px 10px" onclick="editArticle('${a._id}')">Edit</button>
@@ -651,9 +652,9 @@ async function loadComments() {
   if (!d?.comments?.length) { tbody.innerHTML = '<tr><td colspan="5" style="text-align:center;color:var(--muted);padding:32px">No pending comments</td></tr>'; return; }
   tbody.innerHTML = d.comments.map(c => `
     <tr>
-      <td style="font-weight:500">${c.name}<br/><span style="font-size:11px;color:var(--muted)">${c.email}</span></td>
-      <td style="font-size:12px;color:var(--muted)">${c.article?.title || 'Unknown'}</td>
-      <td style="max-width:260px;font-size:13px">${c.content}</td>
+      <td style="font-weight:500">${SafeRender.escapeHtml(c.name)}<br/><span style="font-size:11px;color:var(--muted)">${SafeRender.escapeHtml(c.email)}</span></td>
+      <td style="font-size:12px;color:var(--muted)">${SafeRender.escapeHtml(c.article?.title || 'Unknown')}</td>
+      <td style="max-width:260px;font-size:13px">${SafeRender.escapeHtml(c.content)}</td>
       <td style="font-size:11px;color:var(--muted)">${new Date(c.createdAt).toLocaleDateString()}</td>
       <td style="display:flex;gap:6px">
         <button class="btn btn-success" style="font-size:11px;padding:4px 10px" onclick="approveComment('${c._id}')">Approve</button>
@@ -680,8 +681,8 @@ async function loadSubscribers() {
   if (!d?.subscribers?.length) { tbody.innerHTML = '<tr><td colspan="3" style="text-align:center;color:var(--muted);padding:32px">No subscribers yet</td></tr>'; return; }
   tbody.innerHTML = d.subscribers.map(s => `
     <tr>
-      <td style="font-weight:500">${s.name}</td>
-      <td>${s.email}</td>
+      <td style="font-weight:500">${SafeRender.escapeHtml(s.name)}</td>
+      <td>${SafeRender.escapeHtml(s.email)}</td>
       <td style="font-size:12px;color:var(--muted)">${new Date(s.createdAt).toLocaleDateString()}</td>
     </tr>`).join('');
 }

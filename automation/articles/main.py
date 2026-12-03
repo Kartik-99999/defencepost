@@ -32,8 +32,8 @@ log = logging.getLogger(__name__)
 # ── CONFIG FROM ENV ────────────────────────────────────────────
 GEMINI_API_KEY   = os.environ.get('GEMINI_API_KEY', '')
 NEWSAPI_KEY      = os.environ.get('NEWSAPI_KEY', '')       # Optional
-BACKEND_URL      = os.environ.get('BACKEND_URL', 'https://defencepost-backend-e9fn.onrender.com/api')
-SITE_URL         = os.environ.get('SITE_URL', 'https://www.defencepost.live')
+BACKEND_URL      = (os.environ.get('BACKEND_URL') or 'https://defencepost-api.azurewebsites.net/api').strip().rstrip('/')
+SITE_URL         = (os.environ.get('SITE_URL') or 'https://www.defencepost.live').strip().rstrip('/')
 ADMIN_EMAIL      = os.environ.get('ADMIN_EMAIL', 'admin@defencepost.in')
 ADMIN_PASSWORD   = os.environ.get('ADMIN_PASSWORD', '')
 ARTICLES_PER_DAY = int(os.environ.get('ARTICLES_PER_DAY', '1'))

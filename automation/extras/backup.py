@@ -21,7 +21,7 @@ logging.basicConfig(
 log = logging.getLogger(__name__)
 
 # ── CONFIG ─────────────────────────────────────────────────────
-BACKEND_URL   = os.environ.get('BACKEND_URL', 'https://defencepost-backend-4attn.onrender.com/api')
+BACKEND_URL   = (os.environ.get('BACKEND_URL') or 'https://defencepost-api.azurewebsites.net/api').strip().rstrip('/')
 GDRIVE_FOLDER = os.environ.get('GDRIVE_FOLDER_ID', '')  # Google Drive folder ID
 SERVICE_JSON  = os.environ.get('GOOGLE_SERVICE_ACCOUNT_JSON', '')
 
