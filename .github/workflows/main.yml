@@ -1,39 +1,44 @@
 name: Deploy Node.js Backend to Azure
-
 on:
   push:
-    branches:
-      - main
-    paths:
-      - 'backend/**'
-      - '.github/workflows/main.yml'
+    branches: [main]
+    paths: ['backend/**', 'frontend/public/**', '.github/workflows/main.yml']
   workflow_dispatch:
-
+permissions:
+  contents: read
+concurrency:
+  group: azure-production
+  cancel-in-progress: false
 jobs:
   build-and-deploy:
     runs-on: ubuntu-latest
-
+    timeout-minutes: 20
     steps:
-      - name: Checkout Code
-        uses: actions/checkout@v4
-
-      - name: Set up Node.js 22
-        uses: actions/setup-node@v4
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
         with:
-          node-version: '22.x'
-
-      - name: Install dependencies
-        working-directory: ./backend
+          node-version: '22'
+          cache: npm
+          cache-dependency-path: backend/package-lock.json
+      - name: Install locked dependencies
+        working-directory: backend
+        run: npm ci
+      - name: Run regression tests
+        working-directory: backend
+        run: npm test
+      - name: Package backend and frontend
         run: |
-          npm install
-          
-      - name: Zip artifact for deployment
-        working-directory: ./backend
-        run: zip release.zip ./* -r
-
+          mkdir -p /tmp/defencepost-release/public
+          rsync -a --exclude='node_modules' --exclude='test' --exclude='.env*' --exclude='release.zip' backend/ /tmp/defencepost-release/
+          rsync -a --exclude='node_modules' --exclude='.gitignore' --exclude='.vade-report' frontend/public/ /tmp/defencepost-release/public/
+          cd /tmp/defencepost-release
+          npm ci --omit=dev
+          zip -qr "$GITHUB_WORKSPACE/release.zip" .
       - name: Deploy to Azure Web App
         uses: azure/webapps-deploy@v3
         with:
-          app-name: 'defencepost-api'
+          app-name: defencepost-api
           publish-profile: ${{ secrets.AZURE_WEBAPP_PUBLISH_PROFILE }}
-          package: ./backend/release.zip
+          package: release.zip
+      - name: Verify database readiness
+        run: curl --fail --retry 8 --retry-all-errors --retry-delay 10 --max-time 30 https://defencepost-api.azurewebsites.net/api/health

@@ -55,6 +55,7 @@ app.use(express.static(publicDir, {index:false}));
 app.use('/api/auth', require('./routes/auth'));
 app.use('/api/articles', require('./routes/articles'));
 app.use('/api/newsletter', require('./routes/newsletter'));
+app.use('/api', require('./routes/publication'));
 
 // ── HEALTH CHECK ───────────────────────────────────────
 app.get('/api/health', (req, res) => {

@@ -33,6 +33,9 @@ defaults:
   run:
     working-directory: automation/extras
 
+permissions:
+  contents: read
+
 jobs:
   # ── SOCIAL MEDIA POSTER ──────────────────────────────────────
   social-poster:
@@ -56,8 +59,6 @@ jobs:
       - name: Install dependencies
         run: pip install requests
 
-      - name: Wake up backend
-        run: curl -s --max-time 60 "${{ secrets.BACKEND_URL }}/health" || true
 
       - name: Post to Social Media
         env:
@@ -97,8 +98,6 @@ jobs:
       - name: Install dependencies
         run: pip install requests google-auth google-auth-httplib2
 
-      - name: Wake up backend
-        run: curl -s --max-time 60 "${{ secrets.BACKEND_URL }}/health" || true
 
       - name: Backup articles to Google Drive
         env:
@@ -135,15 +134,11 @@ jobs:
       - name: Install dependencies
         run: pip install requests
 
-      - name: Wake up backend
-        run: curl -s --max-time 60 "${{ secrets.BACKEND_URL }}/health" || true
 
-      - name: Generate and deploy sitemaps
+      - name: Generate diagnostic sitemap copies
         env:
           BACKEND_URL:     ${{ secrets.BACKEND_URL }}
           SITE_URL:        ${{ secrets.SITE_URL }}
-          NETLIFY_TOKEN:   ${{ secrets.NETLIFY_TOKEN }}
-          NETLIFY_SITE_ID: ${{ secrets.NETLIFY_SITE_ID }}
         run: python google_news.py
 
       - name: Upload sitemaps as artifacts
@@ -156,4 +151,4 @@ jobs:
 
       - name: Done
         if: success()
-        run: echo "✅ Sitemaps generated and deployed!"
+        run: echo "✅ Diagnostic sitemaps generated; live delivery is separate."

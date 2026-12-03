@@ -1,12 +1,52 @@
 {
   "rewrites": [
     {
-      "source": "/article/:slug*",
-      "destination": "/index.html"
+      "source": "/sitemap.xml",
+      "destination": "https://defencepost-api.azurewebsites.net/api/sitemap.xml"
+    },
+    {
+      "source": "/news-sitemap.xml",
+      "destination": "https://defencepost-api.azurewebsites.net/api/news-sitemap.xml"
+    },
+    {
+      "source": "/article/:slug",
+      "destination": "https://defencepost-api.azurewebsites.net/api/render/article/:slug"
     },
     {
       "source": "/category/:slug*",
       "destination": "/index.html"
+    }
+  ],
+  "headers": [
+    {
+      "source": "/(.*)",
+      "headers": [
+        {
+          "key": "X-Content-Type-Options",
+          "value": "nosniff"
+        },
+        {
+          "key": "Referrer-Policy",
+          "value": "strict-origin-when-cross-origin"
+        },
+        {
+          "key": "X-Frame-Options",
+          "value": "DENY"
+        }
+      ]
+    },
+    {
+      "source": "/admin/:path*",
+      "headers": [
+        {
+          "key": "X-Robots-Tag",
+          "value": "noindex, nofollow"
+        },
+        {
+          "key": "Cache-Control",
+          "value": "no-store"
+        }
+      ]
     }
   ]
 }

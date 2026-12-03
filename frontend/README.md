@@ -120,3 +120,7 @@ production deploy. Telemetry is provided by
 ## License
 
 ISC (see [`public/package.json`](./public/package.json)).
+
+## Monorepo update
+
+The backend now lives in this repository. Vercel rewrites article routes and sitemap XML to Azure, where article metadata and text are generated before client-side hydration. Admin and category interfaces remain client-rendered. The previous static sitemap and Netlify deployment approach are retired.

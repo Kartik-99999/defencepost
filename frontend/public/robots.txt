@@ -24,3 +24,5 @@ Disallow: /admin/
 
 Sitemap: https://www.defencepost.live/sitemap.xml
 # AI resource map: https://www.defencepost.live/llms.txt
+
+Sitemap: https://www.defencepost.live/news-sitemap.xml

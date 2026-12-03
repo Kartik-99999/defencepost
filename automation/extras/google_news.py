@@ -26,8 +26,6 @@ log = logging.getLogger(__name__)
 # ── CONFIG ─────────────────────────────────────────────────────
 BACKEND_URL    = (os.environ.get('BACKEND_URL') or 'https://defencepost-api.azurewebsites.net/api').strip().rstrip('/')
 SITE_URL       = (os.environ.get('SITE_URL') or 'https://www.defencepost.live').strip().rstrip('/')
-NETLIFY_TOKEN  = os.environ.get('NETLIFY_TOKEN', '')
-NETLIFY_SITE   = os.environ.get('NETLIFY_SITE_ID', '')  # Your Netlify site ID
 
 
 def main():
@@ -58,14 +56,7 @@ def main():
         f.write(news_sitemap)
     log.info("✅ news-sitemap.xml saved")
 
-    # Step 5: Deploy to Netlify via API
-    if NETLIFY_TOKEN and NETLIFY_SITE:
-        log.info("\n[STEP 4] Deploying sitemaps to Netlify...")
-        deploy_success = deploy_to_netlify(main_sitemap, news_sitemap)
-        log.info(f"Netlify deploy: {'✅' if deploy_success else '❌'}")
-    else:
-        log.info("\n[STEP 4] Netlify credentials not set — skipping auto-deploy")
-        log.info("  Upload sitemap.xml and news-sitemap.xml manually to Netlify")
+    log.info('Generated local diagnostic copies; live sitemaps are served by the API via Vercel rewrites.')
 
     # Summary
     log.info("\n" + "=" * 60)
@@ -76,12 +67,7 @@ def main():
     log.info(f"  News sitemap:    {SITE_URL}/news-sitemap.xml")
     log.info("=" * 60)
 
-    # Print Google News submission instructions
-    log.info("\n📋 GOOGLE NEWS SUBMISSION STEPS:")
-    log.info("   1. Go to publishercenter.google.com")
-    log.info("   2. Add your publication: defencepost.live")
-    log.info(f"   3. Submit news sitemap: {SITE_URL}/news-sitemap.xml")
-    log.info("   4. Wait for Google News approval (1-4 weeks)")
+    log.info('Submit the live sitemap URLs in Search Console.')
 
 
 def fetch_all_articles() -> list:
@@ -198,7 +184,7 @@ def generate_news_sitemap(articles: list) -> str:
 
     recent_articles = []
     for article in articles:
-        created = article.get('createdAt', '')
+        created = (article.get('publishedAt') or article.get('createdAt', ''))
         if created:
             try:
                 article_date = datetime.fromisoformat(created.replace('Z', '+00:00'))
@@ -217,7 +203,7 @@ def generate_news_sitemap(articles: list) -> str:
     for article in recent_articles:
         slug     = article.get('slug', '')
         title    = article.get('title', '')
-        created  = article.get('createdAt', '')
+        created  = (article.get('publishedAt') or article.get('createdAt', ''))
         category = article.get('category', 'Defence')
         image    = article.get('coverImage', '')
         tags     = article.get('tags', [])
@@ -264,7 +250,7 @@ def count_recent(articles: list) -> int:
     cutoff = datetime.now(timezone.utc) - timedelta(days=2)
     count = 0
     for article in articles:
-        created = article.get('createdAt', '')
+        created = (article.get('publishedAt') or article.get('createdAt', ''))
         if created:
             try:
                 article_date = datetime.fromisoformat(created.replace('Z', '+00:00'))
@@ -273,45 +259,6 @@ def count_recent(articles: list) -> int:
             except Exception:
                 count += 1
     return count
-
-
-def deploy_to_netlify(main_sitemap: str, news_sitemap: str) -> bool:
-    """
-    Deploy updated sitemaps to Netlify
-    Uses Netlify API to update files without full redeploy
-    """
-    try:
-        headers = {
-            'Authorization': f'Bearer {NETLIFY_TOKEN}',
-            'Content-Type': 'application/octet-stream'
-        }
-
-        # Deploy main sitemap
-        r1 = requests.put(
-            f"https://api.netlify.com/api/v1/sites/{NETLIFY_SITE}/files/sitemap.xml",
-            headers=headers,
-            data=main_sitemap.encode('utf-8'),
-            timeout=30
-        )
-
-        # Deploy news sitemap
-        r2 = requests.put(
-            f"https://api.netlify.com/api/v1/sites/{NETLIFY_SITE}/files/news-sitemap.xml",
-            headers=headers,
-            data=news_sitemap.encode('utf-8'),
-            timeout=30
-        )
-
-        if r1.status_code in [200, 201] and r2.status_code in [200, 201]:
-            log.info("  ✅ Both sitemaps deployed to Netlify!")
-            return True
-        else:
-            log.error(f"  Netlify deploy: sitemap={r1.status_code}, news={r2.status_code}")
-            return False
-
-    except Exception as e:
-        log.error(f"Netlify deploy error: {e}")
-        return False
 
 
 if __name__ == '__main__':
