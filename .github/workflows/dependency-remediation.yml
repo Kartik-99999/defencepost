@@ -1,0 +1,40 @@
+name: Verify final dependency override
+on:
+  push:
+    branches: [main]
+    paths: ['.github/workflows/dependency-remediation.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  prepare:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    defaults:
+      run:
+        working-directory: backend
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Resolve patched qs and server-side HTML sanitizer
+        run: |
+          npm pkg set overrides.qs=6.16.2
+          npm install sanitize-html --package-lock-only --ignore-scripts --save-exact
+          npm ci --ignore-scripts
+      - name: Test dependencies
+        run: npm test
+      - name: Require clean production audit
+        run: npm audit --audit-level=moderate --omit=dev
+      - name: Export verified manifests for review
+        run: |
+          node -e 'const fs=require("fs"); for(const file of ["package.json","package-lock.json"]){const data=Buffer.from(fs.readFileSync(file)).toString("base64"); for(let i=0;i<data.length;i+=2000) console.log("MANIFEST_CHUNK "+file+" "+(i/2000)+" "+data.slice(i,i+2000)); console.log("MANIFEST_END "+file+" "+data.length);}'
+      - uses: actions/upload-artifact@v4
+        with:
+          name: final-audited-dependency-manifests
+          path: |
+            backend/package.json
+            backend/package-lock.json
