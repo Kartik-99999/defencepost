@@ -656,7 +656,7 @@ async function loadComments(articleId){
     const d=await r.json();
     var list=document.getElementById('comments-list');
     if(d.comments&&d.comments.length){
-      list.innerHTML=d.comments.map(function(c){return'<div class="comment-item"><div class="comment-name">'+c.name+'</div><div class="comment-date">'+formatDate(c.createdAt)+'</div><div class="comment-text">'+escapeHtml(c.content)+'</div></div>';}).join('');
+      list.innerHTML=d.comments.map(function(c){return'<div class="comment-item"><div class="comment-name">'+escapeHtml(c.name)+'</div><div class="comment-date">'+formatDate(c.createdAt)+'</div><div class="comment-text">'+escapeHtml(c.content)+'</div></div>';}).join('');
     }else{list.innerHTML='<p style="color:var(--muted);font-size:14px;margin-bottom:16px">No comments yet.</p>';}
   }catch(e){}
 }
