@@ -1,0 +1,42 @@
+name: Prepare audited dependency lockfile
+on:
+  push:
+    branches: [main]
+    paths: ['.github/workflows/dependency-remediation.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  prepare:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    defaults:
+      run:
+        working-directory: backend
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Resolve patched dependencies
+        run: |
+          npm uninstall nodemailer --package-lock-only --ignore-scripts
+          npm install multer@2 --package-lock-only --ignore-scripts --save-exact
+          npm audit fix --package-lock-only --ignore-scripts || true
+      - name: Install and run tests
+        run: |
+          npm ci --ignore-scripts
+          npm test
+      - name: Check production vulnerabilities
+        run: npm audit --audit-level=high --omit=dev
+      - name: Export verified manifests for review
+        run: |
+          node -e 'const fs=require("fs"); for(const file of ["package.json","package-lock.json"]){const data=Buffer.from(fs.readFileSync(file)).toString("base64"); for(let i=0;i<data.length;i+=2000) console.log("MANIFEST_CHUNK "+file+" "+(i/2000)+" "+data.slice(i,i+2000)); console.log("MANIFEST_END "+file+" "+data.length);}'
+      - uses: actions/upload-artifact@v4
+        with:
+          name: audited-dependency-manifests
+          path: |
+            backend/package.json
+            backend/package-lock.json
