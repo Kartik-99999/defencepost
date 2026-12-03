@@ -43,6 +43,8 @@ const articleSchema = new mongoose.Schema({
     default: 'draft'
   },
   publishedAt: { type: Date, default: null },
+  sourceEvidence: [{ _id: false, title: String, source: String, url: String, description: String }],
+  aiGenerated: { type: Boolean, default: false },
   featured: {
     type: Boolean,
     default: false

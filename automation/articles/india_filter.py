@@ -5,6 +5,7 @@ Includes frequency analysis to identify daily trending topics.
 """
 
 import json
+from datetime import datetime, timezone
 import logging
 import re
 from collections import Counter
@@ -20,12 +21,12 @@ CATEGORIES = [
 ]
 
 PRIORITY_PROMPT = """You are a senior Indian defence analyst. 
-Today is May 9, 2026.
+Today is {today}.
 
 I will provide a list of trending defence headlines. 
 Your task:
 1. Identify the 'Dominant Narrative' (the topic reported by the most sources).
-2. If the 'Operation Sindoor' anniversary is trending, prioritise it.
+2. Prioritise current events supported by the supplied headlines.
 3. Select the TOP {n} topic that has the highest strategic impact for India.
 
 NEWS HEADLINES:
@@ -78,7 +79,7 @@ def prioritise_for_india(articles: list, gemini_api_key: str, n: int = 1) -> lis
     for i, article in enumerate(target_articles, 1):
         headlines_text += f"\n{i}. [{article.get('source', 'News')}] {article.get('title', '')}"
 
-    prompt = PRIORITY_PROMPT.format(n=n, headlines=headlines_text)
+    prompt = PRIORITY_PROMPT.format(n=n, headlines=headlines_text, today=datetime.now(timezone.utc).date().isoformat())
 
     try:
         log.info("Requesting prioritisation for the most common topics...")
@@ -101,7 +102,7 @@ def prioritise_for_india(articles: list, gemini_api_key: str, n: int = 1) -> lis
         response_text = re.sub(r'\s*```$', '', response_text)
 
         result = json.loads(response_text)
-        return result.get('prioritised', [])
+        return attach_evidence(result.get('prioritised', []), target_articles)
 
     except Exception as e:
         log.error(f"Priority Error: {e}")
@@ -113,7 +114,9 @@ def fallback_prioritise(articles: list) -> list:
         a['_score'] = 10 if 'operation sindoor' in a.get('title', '').lower() else 5
     articles.sort(key=lambda x: x.get('_score', 0), reverse=True)
     
-    return [{
+    if not articles:
+        return []
+    return attach_evidence([{
         'title': articles[0].get('title', 'Daily Defence Update'),
         'category': 'Military',
         'keywords': ['India', 'Defence'],
@@ -121,4 +124,17 @@ def fallback_prioritise(articles: list) -> list:
         'india_score': 8,
         'original_headline': articles[0].get('title', ''),
         'article_angle': 'Commonality-based strategic report'
-    }]
+    }], articles)
+
+def attach_evidence(topics, articles):
+    result = []
+    for topic in topics:
+        if not isinstance(topic, dict):
+            continue
+        headline = str(topic.get('original_headline', '')).strip().casefold()
+        matched = [a for a in articles if str(a.get('title','')).strip().casefold() == headline and str(a.get('url','')).startswith('https://')]
+        if not matched:
+            continue
+        topic['sourceEvidence'] = [{k: str(a.get(k,''))[:1000] for k in ('title','source','url','description')} for a in matched[:5]]
+        result.append(topic)
+    return result

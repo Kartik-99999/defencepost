@@ -93,3 +93,12 @@ See the individual READMEs inside [`automation/articles/`](./automation/articles
 - AI-generated articles are saved as drafts; review the evidence, image license and content before publishing through the admin panel.
 - The old Google Indexing API workflow is disabled at the script entrypoint because it does not support ordinary news URLs. Use Search Console sitemaps instead. Sitemap generation is separate from deployment; configure Vercel-compatible publication before treating a generated artifact as live.
 - Run the security helper regression tests from the repository checkout: `cd backend && npm test`.
+
+### Deployment and operations (updated)
+
+- Public article routes and XML sitemaps are served by Azure through Vercel rewrites. The article HTML includes canonical metadata, structured data and an escaped text representation before client-side hydration. Verify the live URLs after both deployments complete.
+- `npm test` runs regression tests. CI also checks JavaScript and Python syntax. Azure deployment runs tests before packaging frontend assets alongside the API.
+- Administrator sessions expire after two hours; password changes revoke existing tokens. Legacy tokens are rejected, so sign in again.
+- Backups export full articles, including drafts, through an authenticated endpoint. Set ADMIN_EMAIL, ADMIN_PASSWORD, GOOGLE_SERVICE_ACCOUNT_JSON and GDRIVE_FOLDER_ID; this is a content backup, not a complete MongoDB snapshot.
+- AI drafts retain original source references, not independently verified claims. Images must be reviewed and licensed manually. Do not publish before fact-checking.
+- Live sitemap checks replace the unsupported Indexing API. Submit sitemap URLs via Search Console; a successful check does not guarantee indexing.

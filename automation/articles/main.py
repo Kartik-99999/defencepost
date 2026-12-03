@@ -34,7 +34,7 @@ GEMINI_API_KEY   = os.environ.get('GEMINI_API_KEY', '')
 NEWSAPI_KEY      = os.environ.get('NEWSAPI_KEY', '')       # Optional
 BACKEND_URL      = (os.environ.get('BACKEND_URL') or 'https://defencepost-api.azurewebsites.net/api').strip().rstrip('/')
 SITE_URL         = (os.environ.get('SITE_URL') or 'https://www.defencepost.live').strip().rstrip('/')
-ADMIN_EMAIL      = os.environ.get('ADMIN_EMAIL', 'admin@defencepost.in')
+ADMIN_EMAIL      = os.environ.get('ADMIN_EMAIL', '')
 ADMIN_PASSWORD   = os.environ.get('ADMIN_PASSWORD', '')
 ARTICLES_PER_DAY = int(os.environ.get('ARTICLES_PER_DAY', '1'))
 
@@ -50,6 +50,8 @@ def main():
     errors = []
     if not GEMINI_API_KEY:
         errors.append("GEMINI_API_KEY not set")
+    if not ADMIN_EMAIL:
+        errors.append('ADMIN_EMAIL not set')
     if not ADMIN_PASSWORD:
         errors.append("ADMIN_PASSWORD not set")
 
@@ -90,10 +92,10 @@ def main():
     log.info(f"✅ {len(prioritised)} topics prioritised from India's perspective")
 
     # ── STEP 4-7: Write and publish articles ───────────────────
-    published_count = 0
+    draft_count = 0
 
     for i, topic in enumerate(prioritised):
-        if published_count >= ARTICLES_PER_DAY:
+        if draft_count >= ARTICLES_PER_DAY:
             break
 
         log.info(f"\n{'─' * 50}")
@@ -110,17 +112,8 @@ def main():
             log.warning(f"⚠️  Failed to write article. Trying next topic...")
             continue
 
-        # STEP 5: Fetch cover image from Wikimedia
-        log.info(f"\n[STEP 5] Finding cover image...")
-        cover_image = fetch_cover_image(
-            keywords=topic.get('keywords', []), 
-            headline=topic.get('title', '')
-        )
-        if cover_image:
-            article['coverImage'] = cover_image
-            log.info(f"✅ Cover image found")
-        else:
-            log.warning("⚠️  No cover image found — publishing without image")
+        # Unverified images are not automatically attached; editor chooses licensed media.
+        article['coverImage'] = ''
 
         # STEP 5.5: Advanced SEO optimisation (meta fields + scoring + structured data)
         log.info(f"\n[STEP 5.5] Running advanced SEO optimisation...")
@@ -142,7 +135,7 @@ def main():
             log.warning("⚠️  GEO score below 60 — top fixes: " + "; ".join(fixes))
 
         # STEP 6: Publish to DefencePost.in
-        log.info(f"\n[STEP 6] Publishing to DefencePost.in...")
+        log.info(f"\n[STEP 6] Saving draft to DefencePost.live...")
         success = publish_article(
             article=article,
             backend_url=BACKEND_URL,
@@ -151,20 +144,20 @@ def main():
         )
 
         if success:
-            published_count += 1
-            log.info(f"✅ Article {published_count}/{ARTICLES_PER_DAY} published!")
+            draft_count += 1
+            log.info(f"✅ Article {draft_count}/{ARTICLES_PER_DAY} saved as draft!")
         else:
             log.error(f"❌ Failed to publish. Trying next topic...")
 
     # ── Summary ────────────────────────────────────────────────
     log.info("\n" + "=" * 65)
     log.info(f"  AUTOMATION COMPLETE")
-    log.info(f"  Published: {published_count}/{ARTICLES_PER_DAY} articles")
+    log.info(f"  Drafts saved: {draft_count}/{ARTICLES_PER_DAY} articles")
     log.info(f"  Time: {datetime.now().strftime('%d %B %Y — %H:%M')}")
     log.info("=" * 65)
 
-    if published_count == 0:
-        log.error("No articles published — check errors above")
+    if draft_count == 0:
+        log.error("No drafts saved — check errors above")
         sys.exit(1)
 
 

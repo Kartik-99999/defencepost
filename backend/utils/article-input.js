@@ -1,4 +1,4 @@
-const fields = ['title','excerpt','content','category','author','coverImage','tags','status','featured','metaTitle','metaDescription','focusKeyword','keywords','coverImageAlt','keyTakeaways','faqs','seoScore','geoScore','aiSummary'];
+const fields = ['title','excerpt','content','category','author','coverImage','tags','status','featured','metaTitle','metaDescription','focusKeyword','keywords','coverImageAlt','keyTakeaways','faqs','seoScore','geoScore','aiSummary','sourceEvidence','aiGenerated'];
 function articleInput(body) {
   return Object.fromEntries(fields.filter(k => Object.prototype.hasOwnProperty.call(body || {}, k)).map(k => [k, body[k]]));
 }

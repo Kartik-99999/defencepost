@@ -92,6 +92,8 @@ def publish_article(
         'category':   article.get('category', 'Military'),
         'tags':       article.get('tags', []),
         'coverImage': article.get('coverImage', ''),
+        'sourceEvidence': article.get('sourceEvidence', []),
+        'aiGenerated': True,
         'status':     'draft',  # AI content requires editorial review before publication
         'featured':   article.get('featured', False),
         'readTime':   article.get('readTime', 5),
@@ -117,7 +119,7 @@ def publish_article(
         log.error("Article content is empty — cannot publish")
         return False
     if len(payload['content']) < 500:
-        log.error(f"Article content too short: {len(payload['content'])} chars")
+        log.error(f"Draft content too short: {len(payload['content'])} chars")
         return False
 
     # Ensure tags is a list
@@ -150,7 +152,7 @@ def publish_article(
             data = response.json()
             article_id = data.get('article', {}).get('_id', 'unknown')
             article_slug = data.get('article', {}).get('slug', 'unknown')
-            log.info(f"Article published successfully!")
+            log.info(f"Article draft saved successfully!")
             log.info(f"  ID: {article_id}")
             log.info(f"  Slug: {article_slug}")
             log.info(f"  URL: /article/{article_slug}")

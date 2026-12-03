@@ -42,6 +42,12 @@ def main():
     log.info(f"  {datetime.now(timezone.utc).strftime('%d %B %Y — %H:%M UTC')}")
     log.info("=" * 60)
 
+    telegram_configured = bool(TELEGRAM_BOT_TOKEN and TELEGRAM_CHANNEL)
+    twitter_configured = bool(TWITTER_API_KEY and TWITTER_SECRET and TWITTER_TOKEN and TWITTER_TOKEN_SECRET)
+    if not (telegram_configured or twitter_configured):
+        log.info('No social destinations configured; nothing sent')
+        return
+    sent = failed = 0
     # Step 1: Fetch articles published in last 24 hours
     log.info("\n[STEP 1] Fetching recently published articles...")
     new_articles = fetch_new_articles(HOURS_BACK)
@@ -57,18 +63,22 @@ def main():
         log.info(f"\n[ARTICLE {i}] {article.get('title', '')[:60]}")
 
         # ── POST TO TELEGRAM ──────────────────────────────────
-        if TELEGRAM_BOT_TOKEN and TELEGRAM_CHANNEL:
+        if telegram_configured:
             log.info("  Posting to Telegram...")
             telegram_success = post_to_telegram(article)
+            sent += int(telegram_success)
+            failed += int(not telegram_success)
             log.info(f"  Telegram: {'✅' if telegram_success else '❌'}")
             time.sleep(2)  # Rate limiting
         else:
             log.warning("  Telegram not configured — skipping")
 
         # ── POST TO TWITTER/X ─────────────────────────────────
-        if TWITTER_API_KEY and TWITTER_TOKEN:
+        if twitter_configured:
             log.info("  Posting to Twitter/X...")
             twitter_success = post_to_twitter(article)
+            sent += int(twitter_success)
+            failed += int(not twitter_success)
             log.info(f"  Twitter: {'✅' if twitter_success else '❌'}")
             time.sleep(3)
         else:
@@ -76,7 +86,9 @@ def main():
 
     log.info("\n" + "=" * 60)
     log.info(f"  SOCIAL POSTING COMPLETE")
-    log.info(f"  Articles posted: {len(new_articles)}")
+    log.info(f"  Successful platform posts: {sent}; failed: {failed}")
+    if failed:
+        raise RuntimeError("One or more social posts failed")
     log.info("=" * 60)
 
 
@@ -101,7 +113,7 @@ def fetch_new_articles(hours_back: int = 25) -> list:
         # Filter to only recent articles
         new_articles = []
         for article in articles:
-            created_at = article.get('createdAt', '')
+            created_at = article.get('publishedAt') or article.get('createdAt', '')
             if created_at:
                 try:
                     # Parse ISO date

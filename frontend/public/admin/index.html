@@ -269,6 +269,7 @@
                 <button class="tool-btn" onclick="insertLink()">Link</button>
                 <button class="tool-btn" onclick="insertTag('hr')">— Divider</button>
               </div>
+              <div id="source-evidence" style="white-space:pre-wrap;overflow-wrap:anywhere;font-size:13px;color:var(--muted)"></div>
               <textarea id="article-content" placeholder="Write your article here using HTML or plain text...
 
 Example HTML:
@@ -497,6 +498,7 @@ function searchArticles(val) {
 
 // ── EDITOR ────────────────────────────────────────────
 function resetEditor() {
+  document.getElementById('source-evidence').textContent = '';
   ['article-title','article-content','article-excerpt','article-author','article-tags','article-cover','article-cover-url','editing-id'].forEach(id => document.getElementById(id).value = '');
   document.getElementById('article-status').value = 'draft';
   document.getElementById('article-category').value = 'Military';
@@ -517,6 +519,8 @@ async function editArticle(id) {
   document.getElementById('editing-id').value = a._id;
   document.getElementById('article-title').value = a.title;
   document.getElementById('article-content').value = a.content;
+  const evidence = document.getElementById('source-evidence');
+  evidence.textContent = a.aiGenerated ? 'AI-assisted draft: verify all claims before publishing. Sources:\n' + (a.sourceEvidence || []).map(x => (x.source || '') + ' — ' + (x.title || '') + ' — ' + (x.url || '')).join('\n') : '';
   document.getElementById('article-excerpt').value = a.excerpt;
   document.getElementById('article-author').value = a.author;
   document.getElementById('article-tags').value = (a.tags || []).join(', ');

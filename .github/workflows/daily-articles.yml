@@ -19,6 +19,12 @@ defaults:
   run:
     working-directory: automation/articles
 
+permissions:
+  contents: read
+concurrency:
+  group: daily-article-generation
+  cancel-in-progress: false
+
 jobs:
   generate-articles:
     runs-on: ubuntu-latest
@@ -38,12 +44,6 @@ jobs:
       - name: Install dependencies
         run: pip install -r requirements.txt
 
-      - name: Wake up backend
-        run: |
-          echo "Pinging backend to wake it up..."
-          curl -s --max-time 70 "${{ secrets.BACKEND_URL }}/health" || true
-          echo "Backend ping complete"
-
       - name: Run automation
         env:
           GEMINI_API_KEY:    ${{ secrets.GEMINI_API_KEY }}
@@ -56,7 +56,7 @@ jobs:
 
       - name: Success notification
         if: success()
-        run: echo "✅ Published successfully at $(date '+%d %B %Y %H:%M UTC')"
+        run: echo "✅ Draft saved successfully at $(date '+%d %B %Y %H:%M UTC')"
 
       - name: Failure notification
         if: failure()
