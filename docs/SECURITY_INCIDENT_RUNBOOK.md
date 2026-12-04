@@ -52,7 +52,6 @@ which is why manual history review remains required.
 
 - `SECURITY.md` reporting channel (no invented contact).
 - `.gitignore` now also ignores `.env.production` and `.env.staging`.
-- CI runs a gitleaks diff gate on every push/PR (see `.github/workflows/ci.yml`;
-  landing in this milestone).
-- `backend/server.js` refuses to boot with the placeholder JWT secret; a
-  minimum secret length lands in this milestone.
+- CI runs a gitleaks gate on every push/PR (see `.github/workflows/ci.yml`).
+- `backend/server.js` refuses to boot with the placeholder JWT secret and
+  enforces a 32-character minimum secret length.
