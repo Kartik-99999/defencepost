@@ -1,4 +1,4 @@
 # Pinned 2026-12-04. requests-toolbelt is required by backup.py Drive upload.
-requests==2.32.5
+requests==2.34.2
 google-auth==2.50.0
 requests-toolbelt==1.0.0
