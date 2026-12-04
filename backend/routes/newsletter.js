@@ -1,5 +1,6 @@
 const express = require('express');
 const router = express.Router();
+const rateLimit = require('express-rate-limit');
 const Subscriber = require('../models/Subscriber');
 const Article = require('../models/Article');
 const mongoose = require('mongoose');
@@ -7,18 +8,25 @@ const validEmail = v => typeof v === 'string' && v.length <= 254 && /^[^\s@]+@[^
 const validText = (v,max) => typeof v === 'string' && v.trim().length > 0 && v.length <= max;
 const Comment = require('../models/Comment');
 const { protect, requireAdmin } = require('../middleware/auth');
+const { pagination } = require('../utils/article-input');
+
+const writeLimit = (max) => rateLimit({ windowMs: 15 * 60 * 1000, max, message: { error: 'Too many requests' } });
 
 // ── NEWSLETTER ──────────────────────────────────────────
 
-// POST /api/newsletter/subscribe
-router.post('/subscribe', async (req, res) => {
+// POST /api/newsletter/subscribe — same success response whether new or
+// already subscribed, so the endpoint does not disclose membership.
+router.post('/subscribe', writeLimit(30), async (req, res) => {
   try {
     const { name, email } = req.body;
     if (!validText(name,100) || !validEmail(email)) return res.status(400).json({ error: 'Name and email required' });
-    const existing = await Subscriber.findOne({ email:email.trim().toLowerCase() });
-    if (existing) return res.status(400).json({ error: 'Already subscribed' });
-    await Subscriber.create({ name:name.trim(), email:email.trim().toLowerCase() });
-    res.status(201).json({ message: 'Subscribed successfully! Welcome to DefencePost.' });
+    const subscribed = { message: 'Subscribed successfully! Welcome to DefencePost.' };
+    try {
+      await Subscriber.create({ name:name.trim(), email:email.trim().toLowerCase() });
+    } catch (err) {
+      if (err.code !== 11000) throw err;
+    }
+    res.status(201).json(subscribed);
   } catch (err) {
     res.status(500).json({ error: 'Server error' });
   }
@@ -27,8 +35,11 @@ router.post('/subscribe', async (req, res) => {
 // GET /api/newsletter/subscribers — admin only
 router.get('/subscribers', protect, requireAdmin, async (req, res) => {
   try {
-    const subscribers = await Subscriber.find({ active: true }).sort({ createdAt: -1 });
-    res.json({ subscribers, total: subscribers.length });
+    const paging = pagination(req.query, 50);
+    if (!paging) return res.status(400).json({ error: 'Invalid pagination' });
+    const total = await Subscriber.countDocuments({ active: true });
+    const subscribers = await Subscriber.find({ active: true }).sort({ createdAt: -1 }).skip((paging.page - 1) * paging.limit).limit(paging.limit);
+    res.set('Cache-Control', 'no-store').json({ subscribers, total, page: paging.page, pages: Math.ceil(total / paging.limit) });
   } catch (err) {
     res.status(500).json({ error: 'Server error' });
   }
@@ -37,7 +48,7 @@ router.get('/subscribers', protect, requireAdmin, async (req, res) => {
 // ── COMMENTS ────────────────────────────────────────────
 
 // POST /api/newsletter/comment
-router.post('/comment', async (req, res) => {
+router.post('/comment', writeLimit(30), async (req, res) => {
   try {
     const { articleId, name, email, content } = req.body;
     if (typeof articleId !== 'string' || !mongoose.isValidObjectId(articleId) || !validText(name,100) || !validEmail(email) || !validText(content,1000)) {
@@ -66,7 +77,7 @@ router.get('/comments/:articleId', async (req, res) => {
 router.get('/comments', protect, requireAdmin, async (req, res) => {
   try {
     const comments = await Comment.find({ approved: false }).populate('article', 'title slug').sort({ createdAt: -1 });
-    res.json({ comments });
+    res.set('Cache-Control', 'no-store').json({ comments });
   } catch (err) {
     res.status(500).json({ error: 'Server error' });
   }
@@ -75,7 +86,9 @@ router.get('/comments', protect, requireAdmin, async (req, res) => {
 // PUT /api/newsletter/comments/:id/approve — admin approve comment
 router.put('/comments/:id/approve', protect, requireAdmin, async (req, res) => {
   try {
+    if (!mongoose.isValidObjectId(req.params.id)) return res.status(400).json({ error: 'Invalid comment ID' });
     const comment = await Comment.findByIdAndUpdate(req.params.id, { approved: true }, { new: true });
+    if (!comment) return res.status(404).json({ error: 'Not found' });
     res.json({ comment });
   } catch (err) {
     res.status(500).json({ error: 'Server error' });
@@ -85,7 +98,9 @@ router.put('/comments/:id/approve', protect, requireAdmin, async (req, res) => {
 // DELETE /api/newsletter/comments/:id
 router.delete('/comments/:id', protect, requireAdmin, async (req, res) => {
   try {
-    await Comment.findByIdAndDelete(req.params.id);
+    if (!mongoose.isValidObjectId(req.params.id)) return res.status(400).json({ error: 'Invalid comment ID' });
+    const deleted = await Comment.findByIdAndDelete(req.params.id);
+    if (!deleted) return res.status(404).json({ error: 'Not found' });
     res.json({ message: 'Comment deleted' });
   } catch (err) {
     res.status(500).json({ error: 'Server error' });

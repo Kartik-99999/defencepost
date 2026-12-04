@@ -24,4 +24,18 @@ const requireAdmin = (req, res, next) => {
   next();
 };
 
-module.exports = { protect, requireAdmin };
+// Article creation: administrators may set any status; editors (including the
+// automation identity) may only create unfeatured drafts. Publication, update,
+// and deletion stay administrator-only in their own routes.
+const requireArticleCreator = (req, res, next) => {
+  if (req.user?.role === 'admin') return next();
+  if (req.user?.role === 'editor') {
+    req.body = req.body || {};
+    req.body.status = 'draft';
+    req.body.featured = false;
+    return next();
+  }
+  return res.status(403).json({ error: 'Administrator access required' });
+};
+
+module.exports = { protect, requireAdmin, requireArticleCreator };

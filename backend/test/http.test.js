@@ -3,6 +3,7 @@ const assert = require('node:assert/strict');
 const app = require('../server');
 const jwt = require('jsonwebtoken');
 const User = require('../models/User');
+const Subscriber = require('../models/Subscriber');
 const { once } = require('node:events');
 
 test('HTTP API rejects unsafe or unauthorized requests without a database', async t => {
@@ -67,6 +68,80 @@ test('responses carry framing, referrer, and nosniff headers', async t => {
   const r = await fetch('http://127.0.0.1:' + server.address().port + '/api/unknown');
   assert.equal(r.headers.get('x-frame-options'), 'DENY');
   assert.equal(r.headers.get('referrer-policy'), 'strict-origin-when-cross-origin');
+});
+
+test('subscribe returns the same success for new and duplicate emails', async t => {
+  const server = app.listen(0, '127.0.0.1');
+  await once(server, 'listening');
+  t.after(() => new Promise(resolve => server.close(resolve)));
+  const post = () => fetch('http://127.0.0.1:' + server.address().port + '/api/newsletter/subscribe', {
+    method: 'POST', headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ name: 'Reader', email: 'reader@example.com' })
+  });
+  const original = Subscriber.create;
+  Subscriber.create = async () => ({});
+  t.after(() => { Subscriber.create = original; });
+  const fresh = await post();
+  Subscriber.create = async () => { throw Object.assign(new Error('dup'), { code: 11000 }); };
+  const dupe = await post();
+  assert.equal(fresh.status, 201);
+  assert.equal(dupe.status, 201);
+  assert.deepEqual(await dupe.json(), await fresh.json());
+});
+
+test('subscribers list is paginated and not cached', async t => {
+  const key = 'regression-test-only-not-a-real-secret';
+  const old = process.env.JWT_SECRET;
+  process.env.JWT_SECRET = key;
+  const originalUser = User.findById;
+  User.findById = () => ({ select: async () => ({ _id: '000000000000000000000001', role: 'admin', tokenVersion: 2 }) });
+  const originalCount = Subscriber.countDocuments;
+  const originalFind = Subscriber.find;
+  Subscriber.countDocuments = async () => 1;
+  Subscriber.find = () => ({ sort: () => ({ skip: () => ({ limit: async () => [{ email: 'a@example.com' }] }) }) });
+  t.after(() => { User.findById = originalUser; Subscriber.countDocuments = originalCount; Subscriber.find = originalFind; if (old === undefined) delete process.env.JWT_SECRET; else process.env.JWT_SECRET = old; });
+  const server = app.listen(0, '127.0.0.1');
+  await once(server, 'listening');
+  t.after(() => new Promise(resolve => server.close(resolve)));
+  const r = await fetch('http://127.0.0.1:' + server.address().port + '/api/newsletter/subscribers', {
+    headers: { Authorization: 'Bearer ' + jwt.sign({ id: '000000000000000000000001', ver: 2 }, key, { algorithm: 'HS256' }) }
+  });
+  assert.equal(r.status, 200);
+  assert.equal(r.headers.get('cache-control'), 'no-store');
+  assert.deepEqual(await r.json(), { subscribers: [{ email: 'a@example.com' }], total: 1, page: 1, pages: 1 });
+});
+
+test('malformed object IDs return 400 instead of 500', async t => {
+  const key = 'regression-test-only-not-a-real-secret';
+  const old = process.env.JWT_SECRET;
+  process.env.JWT_SECRET = key;
+  const original = User.findById;
+  User.findById = () => ({ select: async () => ({ _id: '000000000000000000000001', role: 'admin', tokenVersion: 2 }) });
+  t.after(() => { User.findById = original; if (old === undefined) delete process.env.JWT_SECRET; else process.env.JWT_SECRET = old; });
+  const server = app.listen(0, '127.0.0.1');
+  await once(server, 'listening');
+  t.after(() => new Promise(resolve => server.close(resolve)));
+  const base = 'http://127.0.0.1:' + server.address().port;
+  const headers = { Authorization: 'Bearer ' + jwt.sign({ id: '000000000000000000000001', ver: 2 }, key, { algorithm: 'HS256' }) };
+  assert.equal((await fetch(base + '/api/articles/admin/not-an-id', { headers })).status, 400);
+  assert.equal((await fetch(base + '/api/articles/not-an-id', { method: 'PUT', headers })).status, 400);
+  assert.equal((await fetch(base + '/api/articles/not-an-id', { method: 'DELETE', headers })).status, 400);
+  assert.equal((await fetch(base + '/api/newsletter/comments/not-an-id/approve', { method: 'PUT', headers })).status, 400);
+  assert.equal((await fetch(base + '/api/newsletter/comments/not-an-id', { method: 'DELETE', headers })).status, 400);
+});
+
+test('comment endpoint throttles bursts', async t => {
+  const server = app.listen(0, '127.0.0.1');
+  await once(server, 'listening');
+  t.after(() => new Promise(resolve => server.close(resolve)));
+  const post = () => fetch('http://127.0.0.1:' + server.address().port + '/api/newsletter/comment', {
+    method: 'POST', headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ name: 'x', email: 'invalid', content: 'x' })
+  });
+  assert.equal((await post()).status, 400);
+  let last = 0;
+  for (let i = 0; i < 40; i++) last = (await post()).status;
+  assert.equal(last, 429);
 });
 
 test('administrative middleware rejects editors and revoked tokens',async t=>{

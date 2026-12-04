@@ -1,7 +1,8 @@
 const express = require('express');
 const router = express.Router();
+const mongoose = require('mongoose');
 const Article = require('../models/Article');
-const { protect, requireAdmin } = require('../middleware/auth');
+const { protect, requireAdmin, requireArticleCreator } = require('../middleware/auth');
 const upload = require('../middleware/upload');
 const { sanitizeContent } = require('../utils/sanitize-content');
 const { articleInput, pagination, literalSearch } = require('../utils/article-input');
@@ -45,7 +46,7 @@ router.get('/stats', async (req, res) => {
     const [total, pressReleases, totalViews] = await Promise.all([
       Article.countDocuments({ status: 'published' }),
       Article.countDocuments({ status: 'published', category: 'Press Release' }),
-      Article.aggregate([{ $group: { _id: null, total: { $sum: '$views' } } }])
+      Article.aggregate([{ $match: { status: 'published' } }, { $group: { _id: null, total: { $sum: '$views' } } }])
     ]);
     res.json({ articles: total, pressReleases, views: totalViews[0]?.total || 0 });
   } catch (err) {
@@ -88,7 +89,7 @@ router.get('/admin/all', protect, requireAdmin, async (req, res) => {
       .skip((page - 1) * limit)
       .limit(Number(limit))
       .select('-content');
-    res.json({ articles, total });
+    res.set('Cache-Control', 'no-store').json({ articles, total });
   } catch (err) {
     res.status(500).json({ error: 'Server error' });
   }
@@ -108,18 +109,19 @@ router.get('/admin/export', protect, requireAdmin, async (req,res,next) => {
 // GET /api/articles/admin/:id — get single article by ID (for editing)
 router.get('/admin/:id', protect, requireAdmin, async (req, res) => {
   try {
+    if (!mongoose.isValidObjectId(req.params.id)) return res.status(400).json({ error: 'Invalid article ID' });
     const article = await Article.findById(req.params.id);
     if (!article) return res.status(404).json({ error: 'Not found' });
-    res.json({ article });
+    res.set('Cache-Control', 'no-store').json({ article });
   } catch (err) {
     res.status(500).json({ error: 'Server error' });
   }
 });
 
-// POST /api/articles — create article
-router.post('/', protect, requireAdmin, async (req, res) => {
+// POST /api/articles — create article (administrators any status; editors drafts only)
+router.post('/', protect, requireArticleCreator, async (req, res) => {
   try {
-    const article = await Article.create(articleInput(req.body));
+    const article = await Article.create(articleInput(req.body, { forceDraftForAI: true }));
     res.status(201).json({ article });
   } catch (err) {
     res.status(err.code === 11000 ? 409 : 400).json({ error: err.code === 11000 ? 'Duplicate article' : 'Invalid article data' });
@@ -129,6 +131,7 @@ router.post('/', protect, requireAdmin, async (req, res) => {
 // PUT /api/articles/:id — update article
 router.put('/:id', protect, requireAdmin, async (req, res) => {
   try {
+    if (!mongoose.isValidObjectId(req.params.id)) return res.status(400).json({ error: 'Invalid article ID' });
     const article = await Article.findById(req.params.id);
     if (!article) return res.status(404).json({ error: 'Not found' });
     article.set(articleInput(req.body));
@@ -142,7 +145,9 @@ router.put('/:id', protect, requireAdmin, async (req, res) => {
 // DELETE /api/articles/:id
 router.delete('/:id', protect, requireAdmin, async (req, res) => {
   try {
-    await Article.findByIdAndDelete(req.params.id);
+    if (!mongoose.isValidObjectId(req.params.id)) return res.status(400).json({ error: 'Invalid article ID' });
+    const deleted = await Article.findByIdAndDelete(req.params.id);
+    if (!deleted) return res.status(404).json({ error: 'Not found' });
     res.json({ message: 'Article deleted' });
   } catch (err) {
     res.status(500).json({ error: 'Server error' });

@@ -27,7 +27,7 @@ function renderArticle(template, a) {
     const attr = key === 'description' ? 'name' : 'property';
     html = replace(html,new RegExp('<meta '+attr+'="'+key+'" content="[^"]*"\\s*\\/?>'),'<meta '+attr+'="'+key+'" content="'+esc(value)+'"/>');
   }
-  html = replace(html,/<link rel="canonical" href="[^"]*"\s*\/?>/,'<link rel="canonical" href="'+url+'"/>');
+  html = replace(html,/<link rel="canonical" href="[^"]*"\s*\/?>/,'<link rel="canonical" href="'+esc(url)+'"/>');
   html = replace(html,/<\/head>/,'<script type="application/ld+json" id="ld-article">'+JSON.stringify(data).replace(/</g,'\\u003c')+'</script></head>');
   html = replace(html,/<div id="home-page">/,'<div id="home-page" style="display:none">');
   html = replace(html,/<div id="article-page">/,'<div id="article-page" style="display:block">');

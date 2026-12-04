@@ -1,6 +1,7 @@
 const test = require('node:test');
 const assert = require('node:assert/strict');
 const { articleInput, pagination, literalSearch } = require('../utils/article-input');
+const { requireArticleCreator } = require('../middleware/auth');
 const { configError } = require('../utils/config-check');
 const { assertHashablePassword } = require('../models/User');
 const { validateProvisionInput } = require('../scripts/provision-admin');
@@ -36,6 +37,42 @@ test('password hashing guard enforces the 72-byte bcrypt limit', () => {
   assert.throws(() => assertHashablePassword('short'), /8\+/);
   assert.throws(() => assertHashablePassword('x'.repeat(73)), /72 bytes/);
   assert.throws(() => assertHashablePassword('é'.repeat(37)), /72 bytes/);
+});
+test('article input bounds nested fields, URLs, and dates', () => {
+  const valid = articleInput({ title: 'T', author: 'A', coverImage: '/uploads/x.jpg', tags: ['a'], faqs: [{ question: 'Q', answer: 'A' }], sourceEvidence: [{ title: 'T', source: 'S', url: 'https://x', description: 'D' }], publishedAt: '2026-01-01T00:00:00Z' });
+  assert.equal(valid.coverImage, '/uploads/x.jpg');
+  assert.deepEqual(articleInput({ publishedAt: null }).publishedAt, null);
+  assert.equal(articleInput({ coverImage: 'https://example.com/x.png' }).coverImage, 'https://example.com/x.png');
+  for (const body of [
+    { author: 'x'.repeat(121) }, { tags: new Array(21).fill('t') }, { tags: ['x'.repeat(61)] },
+    { keywords: new Array(31).fill('k') }, { keyTakeaways: ['x'.repeat(501)] },
+    { faqs: ['nope'] }, { faqs: [{ question: 'Q', answer: 7 }] },
+    { faqs: new Array(13).fill({ question: 'Q', answer: 'A' }) },
+    { sourceEvidence: [{ title: 'T', source: 'S', url: 'u', description: 'x'.repeat(4001) }] },
+    { sourceEvidence: 'nope' }, { coverImage: 'javascript:alert(1)' },
+    { coverImage: '//evil.example.com/x.png' }, { coverImage: 'data:image/png;base64,x' },
+    { publishedAt: 'not-a-date' }, { title: 42 },
+  ]) assert.throws(() => articleInput(body), /Invalid article data/);
+});
+test('AI content is forced to draft on creation only', () => {
+  assert.equal(articleInput({ aiGenerated: true, status: 'published' }, { forceDraftForAI: true }).status, 'draft');
+  assert.equal(articleInput({ aiGenerated: true, status: 'published' }).status, 'published');
+  assert.equal(articleInput({ status: 'published' }, { forceDraftForAI: true }).status, 'published');
+});
+test('article creator middleware constrains editors to unfeatured drafts', () => {
+  const run = (role, body) => {
+    const req = { user: role ? { role } : undefined, body };
+    let status = 0; const res = { status: (s) => { status = s; return res; }, json: () => res };
+    let nexted = false;
+    requireArticleCreator(req, res, () => { nexted = true; });
+    return { status, nexted, body: req.body };
+  };
+  assert.deepEqual(run('admin', { status: 'published', featured: true }).body, { status: 'published', featured: true });
+  const ed = run('editor', { status: 'published', featured: true });
+  assert.equal(ed.nexted, true);
+  assert.deepEqual(ed.body, { status: 'draft', featured: false });
+  assert.equal(run(undefined, {}).status, 403);
+  assert.equal(run('reader', {}).status, 403);
 });
 test('provisioning validation requires valid email and 16..72-byte password', () => {
   const good = { MONGODB_URI: 'x', ADMIN_EMAIL: 'admin@example.com', ADMIN_PASSWORD: 'sixteen-chars-ok' };
