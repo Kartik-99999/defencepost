@@ -11,7 +11,7 @@ Usage:
     python llms_writer.py [output_path]      # default: ./llms.txt
 
 Env:
-    BACKEND_URL  (default https://defencepost-backend-e9fn.onrender.com/api)
+    BACKEND_URL  (default https://defencepost-api.azurewebsites.net/api)
     SITE_URL     (default https://www.defencepost.live)
 """
 
@@ -38,7 +38,7 @@ def _clean_url(value, default):
 
 
 BACKEND_URL = _clean_url(os.environ.get('BACKEND_URL'),
-                         'https://defencepost-backend-e9fn.onrender.com/api')
+                         'https://defencepost-api.azurewebsites.net/api')
 SITE_URL = _clean_url(os.environ.get('SITE_URL'), 'https://www.defencepost.live')
 
 

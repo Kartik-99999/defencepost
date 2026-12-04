@@ -43,9 +43,9 @@ Go to: `Settings → Secrets and variables → Actions → New repository secret
 |-------------|-------|--------------|
 | `GEMINI_API_KEY` | AIza... | aistudio.google.com → Get API Key |
 | `NEWSAPI_KEY` | abc123... | newsapi.org → Free signup (optional) |
-| `BACKEND_URL` | https://defencepost-backend-e9fn.onrender.com/api | Your backend |
+| `BACKEND_URL` | https://defencepost-api.azurewebsites.net/api | Your backend |
 | `ADMIN_EMAIL` | admin@defencepost.in | Your admin email |
-| `ADMIN_PASSWORD` | DefencePost@2026 | Your admin password |
+| `ADMIN_PASSWORD` | (set privately in GitHub Secrets; never commit real values) | Your admin password |
 
 ### Step 3: Enable GitHub Actions
 Go to: `Actions tab → Enable workflows`

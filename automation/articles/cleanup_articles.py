@@ -46,7 +46,7 @@ def _clean_url(value, default):
 
 
 BACKEND_URL = _clean_url(os.environ.get('BACKEND_URL'),
-                         'https://defencepost-backend-e9fn.onrender.com/api')
+                         'https://defencepost-api.azurewebsites.net/api')
 ADMIN_EMAIL = os.environ.get('ADMIN_EMAIL', 'admin@defencepost.in')
 ADMIN_PASSWORD = os.environ.get('ADMIN_PASSWORD', '')
 
