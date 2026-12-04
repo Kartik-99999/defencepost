@@ -8,7 +8,13 @@ const rateLimit = require('express-rate-limit');
 
 const app = express();
 app.disable('x-powered-by');
-app.use((req, res, next) => { res.setHeader('X-Content-Type-Options', 'nosniff'); next(); });
+app.use((req, res, next) => {
+  res.setHeader('X-Content-Type-Options', 'nosniff');
+  res.setHeader('X-Frame-Options', 'DENY');
+  res.setHeader('Referrer-Policy', 'strict-origin-when-cross-origin');
+  res.setHeader('Permissions-Policy', 'camera=(), microphone=(), geolocation=()');
+  next();
+});
 
 // 1. Tell Express to trust the proxy (Render) so rate limiting works correctly
 app.set('trust proxy', 1);
@@ -80,8 +86,10 @@ app.use((err, req, res, next) => {
 
 // ── DATABASE & START ───────────────────────────────────
 if (require.main === module) {
-if (!process.env.MONGODB_URI || !process.env.JWT_SECRET || process.env.JWT_SECRET === 'REPLACE_WITH_A_RANDOM_SECRET') {
-  console.error('Required database or JWT configuration is missing'); process.exit(1);
+const { configError } = require('./utils/config-check');
+const badConfig = configError(process.env);
+if (badConfig) {
+  console.error('Invalid server configuration:', badConfig); process.exit(1);
 }
 mongoose.connect(process.env.MONGODB_URI)
   .then(() => {
