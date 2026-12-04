@@ -38,6 +38,7 @@ function articleInput(body, opts = {}) {
     str(e.source || '', 200, 'evidence.source');
     str(e.url || '', 2000, 'evidence.url');
     str(e.description || '', 4000, 'evidence.description');
+    if (e.published !== undefined) str(e.published, 200, 'evidence.published');
   });
   if (Object.prototype.hasOwnProperty.call(result, 'publishedAt') && result.publishedAt !== null) {
     if (Number.isNaN(new Date(result.publishedAt).getTime())) bad('publishedAt must be a valid date');

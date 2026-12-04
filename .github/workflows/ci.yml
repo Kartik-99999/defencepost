@@ -34,6 +34,10 @@ jobs:
         run: find backend frontend/public -name node_modules -prune -o -name '*.js' -print0 | xargs -0 -n1 node --check
       - name: Check Python syntax
         run: python -m compileall -q automation
+      - name: Python pipeline tests
+        run: |
+          pip install -r automation/articles/requirements.txt -r automation/extras/requirements.txt
+          python -m unittest discover -s automation/tests
       - name: Check inline JavaScript
         run: node scripts/check-inline-js.js
       - name: Dependency audit (moderate or higher)

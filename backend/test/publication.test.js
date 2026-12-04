@@ -18,6 +18,10 @@ test('article HTML includes safe metadata and readable content',()=>{
   assert.match(html,/News &amp; analysis/);
   assert.doesNotMatch(html,/<script>alert\(1\)<\/script>/);
   assert.match(html,/https:\/\/www.defencepost.live\/article\/test-news/);
+  assert.match(html,/https:\/\/www.defencepost.live\/favicon.png/);
+  const withUpload = renderArticle(template, { ...a, coverImage: '/uploads/x.jpg' });
+  assert.match(withUpload,/https:\/\/defencepost-api.azurewebsites.net\/uploads\/x.jpg/);
+  assert.doesNotMatch(renderArticle(template, { ...a, coverImage: 'javascript:alert(1)' }),/javascript:/);
 });
 test('upload signatures reject mismatched files',()=>{
   assert.equal(validSignature(Buffer.from('<html>'),'image/jpeg'),false);

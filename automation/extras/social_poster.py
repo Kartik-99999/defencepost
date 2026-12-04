@@ -34,6 +34,40 @@ TWITTER_TOKEN_SECRET = os.environ.get('TWITTER_ACCESS_TOKEN_SECRET', '')
 
 # How many hours back to look for new articles
 HOURS_BACK = 25  # Slightly more than 24 to avoid missing articles
+# Durable per-article/per-platform sent-state; persisted across runs via the
+# workflow cache (see daily-automations.yml) so reruns never double-post.
+STATE_PATH = os.path.join(os.path.dirname(os.path.abspath(__file__)), 'posted.json')
+STATE_TTL_DAYS = 7
+
+
+def load_posted(path: str = STATE_PATH) -> dict:
+    try:
+        with open(path, encoding='utf-8') as fh:
+            state = json.load(fh)
+        if not isinstance(state, dict):
+            return {}
+        cutoff = (datetime.now(timezone.utc) - timedelta(days=STATE_TTL_DAYS)).isoformat()
+        return {k: v for k, v in state.items()
+                if isinstance(v, dict) and v.get('at', '') >= cutoff}
+    except (OSError, ValueError):
+        return {}
+
+
+def save_posted(state: dict, path: str = STATE_PATH) -> None:
+    tmp = path + '.tmp'
+    with open(tmp, 'w', encoding='utf-8') as fh:
+        json.dump(state, fh)
+    os.replace(tmp, path)
+
+
+def already_posted(state: dict, article_id: str, platform: str) -> bool:
+    return bool(article_id and state.get(article_id, {}).get(platform))
+
+
+def mark_posted(state: dict, article_id: str, platform: str) -> dict:
+    state.setdefault(article_id, {})[platform] = True
+    state[article_id]['at'] = datetime.now(timezone.utc).isoformat()
+    return state
 
 
 def main():
@@ -57,30 +91,42 @@ def main():
         sys.exit(0)
 
     log.info(f"Found {len(new_articles)} new articles to post")
+    posted = load_posted()
 
     # Step 2: Post to each platform
     for i, article in enumerate(new_articles, 1):
         log.info(f"\n[ARTICLE {i}] {article.get('title', '')[:60]}")
+        aid = article.get('_id', '')
 
         # ── POST TO TELEGRAM ──────────────────────────────────
         if telegram_configured:
-            log.info("  Posting to Telegram...")
-            telegram_success = post_to_telegram(article)
-            sent += int(telegram_success)
-            failed += int(not telegram_success)
-            log.info(f"  Telegram: {'✅' if telegram_success else '❌'}")
-            time.sleep(2)  # Rate limiting
+            if already_posted(posted, aid, 'telegram'):
+                log.info("  Telegram: already posted — skipping")
+            else:
+                log.info("  Posting to Telegram...")
+                telegram_success = post_to_telegram(article)
+                sent += int(telegram_success)
+                failed += int(not telegram_success)
+                log.info(f"  Telegram: {'✅' if telegram_success else '❌'}")
+                if telegram_success and aid:
+                    save_posted(mark_posted(posted, aid, 'telegram'))
+                time.sleep(2)  # Rate limiting
         else:
             log.warning("  Telegram not configured — skipping")
 
         # ── POST TO TWITTER/X ─────────────────────────────────
         if twitter_configured:
-            log.info("  Posting to Twitter/X...")
-            twitter_success = post_to_twitter(article)
-            sent += int(twitter_success)
-            failed += int(not twitter_success)
-            log.info(f"  Twitter: {'✅' if twitter_success else '❌'}")
-            time.sleep(3)
+            if already_posted(posted, aid, 'twitter'):
+                log.info("  Twitter: already posted — skipping")
+            else:
+                log.info("  Posting to Twitter/X...")
+                twitter_success = post_to_twitter(article)
+                sent += int(twitter_success)
+                failed += int(not twitter_success)
+                log.info(f"  Twitter: {'✅' if twitter_success else '❌'}")
+                if twitter_success and aid:
+                    save_posted(mark_posted(posted, aid, 'twitter'))
+                time.sleep(3)
         else:
             log.warning("  Twitter not configured — skipping")
 

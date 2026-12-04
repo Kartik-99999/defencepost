@@ -67,6 +67,34 @@ def get_auth_token(backend_url: str, email: str, password: str) -> str | None:
         return None
 
 
+def title_matches(articles: list, title: str) -> bool:
+    """Exact case-insensitive title match over API result dicts."""
+    wanted = (title or '').strip().casefold()
+    return any((a.get('title') or '').strip().casefold() == wanted
+               for a in articles)
+
+
+def draft_exists_by_title(backend_url: str, title: str, token: str | None = None) -> bool:
+    """Best-effort rerun guard: exact title match. Uses the admin list when a
+    token with access is available (covers drafts), else the public list."""
+    try:
+        from urllib.parse import quote
+        query = f"search={quote(title[:200])}&limit=5"
+        if token:
+            admin = requests.get(
+                f"{backend_url}/articles/admin/all?{query}",
+                headers={'Authorization': f'Bearer {token}'}, timeout=30)
+            if admin.status_code == 200:
+                return title_matches(admin.json().get('articles', []), title)
+        response = requests.get(f"{backend_url}/articles?{query}", timeout=30)
+        if response.status_code != 200:
+            return False
+        return title_matches(response.json().get('articles', []), title)
+    except Exception as e:
+        log.warning(f"Draft-exists check failed (continuing): {e}")
+        return False
+
+
 def publish_article(
     article: dict,
     backend_url: str,
@@ -82,6 +110,9 @@ def publish_article(
     if not token:
         log.error("Cannot publish — authentication failed")
         return False
+    if article.get('title') and draft_exists_by_title(backend_url, article['title'], token):
+        log.info("Identical draft already exists; skipping duplicate")
+        return True
 
     # Step 2: Prepare article payload
     payload = {

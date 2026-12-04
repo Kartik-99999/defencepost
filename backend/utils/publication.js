@@ -1,4 +1,5 @@
 const SITE = 'https://www.defencepost.live';
+const API_ORIGIN = 'https://defencepost-api.azurewebsites.net';
 function esc(v) { return String(v ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])); }
 function date(v) { const d = new Date(v); return v && Number.isFinite(d.getTime()) ? d.toISOString() : ''; }
 function validSlug(v) { return typeof v === 'string' && /^[a-z0-9-]+$/.test(v); }
@@ -19,7 +20,8 @@ function plainText(html) {
 }
 function renderArticle(template, a) {
   const url = articleUrl(a), title = a.metaTitle || a.title, desc = a.metaDescription || a.excerpt || '';
-  const image = typeof a.coverImage === 'string' && /^https:\/\/[^\s]+$/.test(a.coverImage) ? a.coverImage : SITE+'/favicon.png';
+  const rawCover = typeof a.coverImage === 'string' ? a.coverImage : '';
+  const image = /^https:\/\/[^\s]+$/.test(rawCover) ? rawCover : (/^\/[^/\s][^\s]*$/.test(rawCover) ? API_ORIGIN + rawCover : SITE + '/favicon.png');
   const data = {'@context':'https://schema.org','@type':'NewsArticle',headline:a.title,description:desc,url,mainEntityOfPage:url,datePublished:date(a.publishedAt||a.createdAt),dateModified:date(a.updatedAt||a.createdAt),author:{'@type':'Person',name:a.author||'DefencePost Desk'},publisher:{'@type':'Organization',name:'DefencePost.live'},image};
   const replace = (s, re, value) => s.replace(re, () => value);
   let html = replace(template, /<title>[\s\S]*?<\/title>/, '<title>'+esc(title)+' - DefencePost.live</title>');

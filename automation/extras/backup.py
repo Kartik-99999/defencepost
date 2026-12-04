@@ -5,6 +5,8 @@ Daily backup of ALL articles to Google Drive as JSON + HTML files
 Never lose your content!
 """
 
+from __future__ import annotations
+
 import os
 import sys
 import json

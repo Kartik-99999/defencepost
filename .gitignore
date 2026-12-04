@@ -14,3 +14,5 @@ __pycache__/
 .pytest_cache/
 automation/extras/sitemap.xml
 automation/extras/news-sitemap.xml
+automation/extras/posted.json
+automation/extras/posted.json.tmp
