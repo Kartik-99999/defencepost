@@ -1,0 +1,26 @@
+version: 2
+updates:
+  - package-ecosystem: npm
+    directory: /backend
+    schedule:
+      interval: weekly
+  - package-ecosystem: npm
+    directory: /frontend/public
+    schedule:
+      interval: weekly
+  - package-ecosystem: pip
+    directory: /automation/articles
+    schedule:
+      interval: weekly
+  - package-ecosystem: pip
+    directory: /automation/extras
+    schedule:
+      interval: weekly
+  - package-ecosystem: pip
+    directory: /automation/search-indexer
+    schedule:
+      interval: weekly
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: weekly

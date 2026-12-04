@@ -528,7 +528,7 @@ async function editArticle(id) {
   document.getElementById('article-category').value = a.category;
   document.getElementById('article-featured').checked = a.featured;
   document.getElementById('article-cover').value = a.coverImage || '';
-  if (a.coverImage) { const p = document.getElementById('cover-preview'); p.src = a.coverImage; p.style.display = 'block'; }
+  { const safe = a.coverImage ? SafeRender.safeUrl(a.coverImage) : ''; const p = document.getElementById('cover-preview'); if (safe) { p.src = safe; p.style.display = 'block'; } else { p.style.display = 'none'; } }
   showPanel('new-article');
 }
 
@@ -622,7 +622,7 @@ function previewFromUrl(url) {
   if (!url) return;
   document.getElementById('article-cover').value = url;
   const p = document.getElementById('cover-preview');
-  p.src = url;
+  p.src = SafeRender.safeUrl(url);
   p.style.display = 'block';
   p.onerror = () => { p.style.display = 'none'; };
 }

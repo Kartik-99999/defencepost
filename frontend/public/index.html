@@ -450,7 +450,7 @@ function setHero(article){
   document.getElementById('hero-meta').textContent='BY '+article.author.toUpperCase()+' | '+formatDate(article.publishedAt||article.createdAt)+' | '+article.readTime+' MIN READ';
   document.querySelector('.hero-tag').textContent=article.category.toUpperCase();
   document.getElementById('hero-btn-wrap').style.display='block';
-  if(article.coverImage){var img=document.getElementById('hero-cover-img');img.src=article.coverImage;img.style.display='block';}
+  var heroSrc=article.coverImage?SafeRender.safeUrl(article.coverImage):'';if(heroSrc){var img=document.getElementById('hero-cover-img');img.src=heroSrc;img.style.display='block';}
 }
 
 function updateBreaking(articles){
@@ -492,7 +492,7 @@ async function openArticle(slug){
     document.getElementById('ap-byline').textContent=(a.aiGenerated?'AI-assisted · ':'') + 'By '+a.author+' | '+formatDate(a.publishedAt||a.createdAt)+' | '+a.readTime+' min read | '+a.views+' views';
     document.getElementById('ap-body').innerHTML=buildTakeawaysHtml(a.keyTakeaways)+SafeRender.sanitizeArticle(a.content)+buildFaqHtml(a.faqs);
     var cover=document.getElementById('ap-cover');
-    if(a.coverImage){cover.src=a.coverImage;cover.alt=a.coverImageAlt||a.title||'';cover.style.display='block';}else cover.style.display='none';
+    var coverSrc=a.coverImage?SafeRender.safeUrl(a.coverImage):'';if(coverSrc){cover.src=coverSrc;cover.alt=a.coverImageAlt||a.title||'';cover.style.display='block';}else cover.style.display='none';
     document.getElementById('ap-tags').innerHTML=(a.tags||[]).map(function(t){return'<span class="tag-pill">'+escapeHtml(t)+'</span>';}).join('');
     document.getElementById('home-page').style.display='none';
     document.getElementById('article-page').style.display='block';
